@@ -1,6 +1,6 @@
 {
-  "version": "1.0.24",
-  "notes": "Multi-step automation: one shortcut runs a list of steps (open, wait, type, keys, click, close).",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.24/Pixenor-Automate-Setup-v1.0.24.zip",
-  "size": 154217309
+  "version": "1.0.25",
+  "notes": "Macro recorder: record clicks, typing, keys and scrolls as steps (F9 to stop). New Scroll step.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.25/Pixenor-Automate-Setup-v1.0.25.zip",
+  "size": 154220081
 }
