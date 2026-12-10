@@ -1,6 +1,6 @@
 {
-  "version": "1.0.23",
-  "notes": "Pixenor AutoKeys is now Pixenor Automate.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.23/Pixenor-Automate-Setup-v1.0.23.zip",
-  "size": 154214311
+  "version": "1.0.24",
+  "notes": "Multi-step automation: one shortcut runs a list of steps (open, wait, type, keys, click, close).",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.24/Pixenor-Automate-Setup-v1.0.24.zip",
+  "size": 154217309
 }
