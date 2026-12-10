@@ -1,6 +1,6 @@
 {
-  "version": "1.0.20",
-  "notes": "Backspace removes picked keys; even spacing in the editor.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.20/Pixenor-AutoKeys-Setup-v1.0.20.zip",
-  "size": 155578873
+  "version": "1.0.21",
+  "notes": "Press Shift, Ctrl or Alt (or a whole combo) on the keyboard to pick it.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.21/Pixenor-AutoKeys-Setup-v1.0.21.zip",
+  "size": 155579241
 }
