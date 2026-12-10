@@ -1,0 +1,31 @@
+# Publishes a GitHub release for every new folder under builds/<version>/.
+# The app's "Check for updates" reads the latest release and downloads its zip.
+name: Publish release
+on:
+  push:
+    branches: [main]
+    paths: ['builds/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release every build that has none yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for dir in builds/*/; do
+            v=$(basename "$dir")
+            if gh release view "v$v" >/dev/null 2>&1; then continue; fi
+            name="Pixenor AutoKeys Setup v$v"
+            rm -rf "/tmp/$name" && mkdir -p "/tmp/$name"
+            cp -r "$dir". "/tmp/$name/"
+            rm -f "/tmp/$name/NOTES.md"
+            (cd /tmp && zip -0 -qr "Pixenor-AutoKeys-Setup-v$v.zip" "$name")
+            notes="Pixenor AutoKeys $v"
+            [ -f "$dir/NOTES.md" ] && notes=$(cat "$dir/NOTES.md")
+            gh release create "v$v" "/tmp/Pixenor-AutoKeys-Setup-v$v.zip" --title "Pixenor AutoKeys $v" --notes "$notes" --latest
+          done
