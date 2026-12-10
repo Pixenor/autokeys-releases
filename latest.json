@@ -1,6 +1,6 @@
 {
-  "version": "1.0.19",
-  "notes": "Picked keys now show inside the trigger box.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.19/Pixenor-AutoKeys-Setup-v1.0.19.zip",
-  "size": 155578582
+  "version": "1.0.20",
+  "notes": "Backspace removes picked keys; even spacing in the editor.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.20/Pixenor-AutoKeys-Setup-v1.0.20.zip",
+  "size": 155578873
 }
