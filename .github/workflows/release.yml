@@ -20,12 +20,12 @@ jobs:
           for dir in builds/*/; do
             v=$(basename "$dir")
             if gh release view "v$v" >/dev/null 2>&1; then continue; fi
-            name="Pixenor AutoKeys Setup v$v"
+            name="Pixenor Automate Setup v$v"
             rm -rf "/tmp/$name" && mkdir -p "/tmp/$name"
             cp -r "$dir". "/tmp/$name/"
             rm -f "/tmp/$name/NOTES.md"
-            (cd /tmp && zip -0 -qr "Pixenor-AutoKeys-Setup-v$v.zip" "$name")
-            notes="Pixenor AutoKeys $v"
+            (cd /tmp && zip -0 -qr "Pixenor-Automate-Setup-v$v.zip" "$name")
+            notes="Pixenor Automate $v"
             [ -f "$dir/NOTES.md" ] && notes=$(cat "$dir/NOTES.md")
-            gh release create "v$v" "/tmp/Pixenor-AutoKeys-Setup-v$v.zip" --title "Pixenor AutoKeys $v" --notes "$notes" --latest
+            gh release create "v$v" "/tmp/Pixenor-Automate-Setup-v$v.zip" --title "Pixenor Automate $v" --notes "$notes" --latest
           done
