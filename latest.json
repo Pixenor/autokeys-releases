@@ -1,6 +1,6 @@
 {
-  "version": "1.0.14",
-  "notes": "Fixes the update installer not opening.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.14/Pixenor-AutoKeys-Setup-v1.0.14.zip",
-  "size": 155576326
+  "version": "1.0.15",
+  "notes": "Dark mode that follows your Windows setting.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.15/Pixenor-AutoKeys-Setup-v1.0.15.zip",
+  "size": 155576747
 }
