@@ -1,6 +1,6 @@
 {
-  "version": "2.6.0",
-  "notes": "New ScreenRec action \u2014 record your screen to a video with a small, light control bar (Start, pause, Stop, optional mic), built in like ScreenRec. The logo now matches your theme: blue in light mode, dark in dark mode.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.6.0/Pixenor-Automate-Setup-v2.6.0.zip",
-  "size": 154883215
+  "version": "2.7.0",
+  "notes": "New Modern layout: a dashboard home with a side rail, switchable in Settings. Keep Classic or try Modern \u2014 your choice syncs across PCs.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.7.0/Pixenor-Automate-Setup-v2.7.0.zip",
+  "size": 154885789
 }
