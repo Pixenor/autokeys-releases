@@ -1,6 +1,6 @@
 {
-  "version": "1.0.29",
-  "notes": "New offline Assistant: describe what you want in English or Banglish and it makes the AutoKey for you. Settings label next to the gear; sync moved into Settings.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.29/Pixenor-Automate-Setup-v1.0.29.zip",
-  "size": 154849705
+  "version": "1.0.30",
+  "notes": "Assistant can now use Google Gemini (paste your free key in Settings). Without a key or if Gemini fails it uses the offline rules.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.30/Pixenor-Automate-Setup-v1.0.30.zip",
+  "size": 154854544
 }
