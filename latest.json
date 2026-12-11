@@ -1,6 +1,6 @@
 {
-  "version": "2.2.0",
-  "notes": "Premium now covers Assistant, Schedule, Quick action and Many steps. Cursor icon on Pick buttons.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.2.0/Pixenor-Automate-Setup-v2.2.0.zip",
-  "size": 154865811
+  "version": "2.3.0",
+  "notes": "Sign out clears AutoKeys from the PC. Account and Sync merged in Settings. Pick button comes first.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.3.0/Pixenor-Automate-Setup-v2.3.0.zip",
+  "size": 154865991
 }

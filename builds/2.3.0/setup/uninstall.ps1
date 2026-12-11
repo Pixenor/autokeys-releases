@@ -1,0 +1,32 @@
+param([switch]$Quiet)
+# Removes Pixenor Automate. Your saved AutoKeys (in %APPDATA%\Pixenor AutoKeys) are kept.
+Add-Type -AssemblyName PresentationFramework
+$dest = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+if (-not $Quiet) {
+  $r = [System.Windows.MessageBox]::Show('Remove Pixenor Automate from this PC? Your saved AutoKeys are kept.', 'Pixenor AutoKeys', 'YesNo', 'Question')
+  if ($r -ne 'Yes') { exit }
+}
+
+Get-Process 'Pixenor AutoKeys', 'Pixenor Automate' -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process AutoHotkey64, 'Pixenor AutoKeys Engine' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$dest*" } | Stop-Process -Force
+Start-Sleep -Milliseconds 600
+
+$run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$props = Get-ItemProperty $run -ErrorAction SilentlyContinue
+if ($props) {
+  foreach ($name in ($props.PSObject.Properties | Where-Object { $_.Value -is [string] -and $_.Value -like '*AutoKeys.ahk*' } | ForEach-Object Name)) {
+    Remove-ItemProperty $run -Name $name -ErrorAction SilentlyContinue
+  }
+}
+foreach ($dir in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) {
+  Remove-Item (Join-Path $dir 'Pixenor AutoKeys.lnk') -Force -ErrorAction SilentlyContinue
+  Remove-Item (Join-Path $dir 'Pixenor Automate.lnk') -Force -ErrorAction SilentlyContinue
+}
+Remove-Item 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\PixenorAutoKeys' -Recurse -Force -ErrorAction SilentlyContinue
+Set-Location $env:TEMP
+Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
+
+if (-not $Quiet) {
+  [void][System.Windows.MessageBox]::Show('Pixenor Automate was removed.', 'Pixenor Automate', 'OK', 'Information')
+}
