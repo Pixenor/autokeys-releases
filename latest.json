@@ -1,6 +1,6 @@
 {
-  "version": "1.0.28",
-  "notes": "The 'In plain words' box is now at the top and no longer sticks to the bottom.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.28/Pixenor-Automate-Setup-v1.0.28.zip",
-  "size": 154838842
+  "version": "1.0.29",
+  "notes": "New offline Assistant: describe what you want in English or Banglish and it makes the AutoKey for you. Settings label next to the gear; sync moved into Settings.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v1.0.29/Pixenor-Automate-Setup-v1.0.29.zip",
+  "size": 154849705
 }
