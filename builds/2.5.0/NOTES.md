@@ -1,0 +1,1 @@
+New Screenshot action — select any area of the screen, mark it up (pen, box, arrow, text) and copy or save it, built right in like Lightshot. Plus a new Key button to use PrtSc or F-keys on their own as a trigger.

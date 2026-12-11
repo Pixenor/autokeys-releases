@@ -1,6 +1,6 @@
 {
-  "version": "2.4.1",
-  "notes": "The Quick action cards now have icons.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.4.1/Pixenor-Automate-Setup-v2.4.1.zip",
-  "size": 154866715
+  "version": "2.5.0",
+  "notes": "New Screenshot action \u2014 select any area of the screen, mark it up (pen, box, arrow, text) and copy or save it, built right in like Lightshot. Plus a new Key button to use PrtSc or F-keys on their own as a trigger.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.5.0/Pixenor-Automate-Setup-v2.5.0.zip",
+  "size": 154874497
 }
