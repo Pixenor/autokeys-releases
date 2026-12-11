@@ -1,0 +1,261 @@
+// Pixenor Automate - AI server (Cloudflare Worker, free plan).
+// POST /assistant      : Premium users (Firebase ID token) -> the AI provider the admin picked.
+// GET|POST /admin/ai   : the admin (thepixenor@gmail.com) reads/sets provider, models and keys.
+// Keys are stored in this Worker's KV (binding AK) and never sent back to any app.
+// One file with no npm imports, so it can be pasted into the Cloudflare dashboard editor;
+// that is why the providers are called over plain HTTPS.
+
+const PROJECT_ID = 'pixenor-autokeys';
+const ADMIN_EMAIL = 'thepixenor@gmail.com';
+const DAILY_LIMIT = 80;
+const PROVIDERS = ['claude', 'gemini', 'openai'];
+const DEFAULT_MODELS = { claude: 'claude-opus-5-5', gemini: 'gemini-2.5-flash', openai: 'gpt-5-mini' };
+
+const str = { type: 'string' };
+const bool = { type: 'boolean' };
+const int = { type: 'integer' };
+const obj = (properties) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
+
+const STEP = obj({
+  kind: { type: 'string', enum: ['open', 'wait', 'type', 'keys', 'click', 'scroll', 'close'] },
+  target: str, sec: { type: 'number' }, text: str,
+  key: str, ctrl: bool, alt: bool, shift: bool, win: bool,
+  x: str, y: str, button: { type: 'string', enum: ['Left', 'Right', 'Middle'] }, count: int,
+  dir: { type: 'string', enum: ['Up', 'Down'] },
+  mode: { type: 'string', enum: ['active', 'app'] }, exe: str,
+});
+
+const AUTOKEY = obj({
+  title: str,
+  trigger: str,
+  mods: obj({ shift: bool, ctrl: bool, alt: bool, win: bool }),
+  clicks: int,
+  type: { type: 'string', enum: ['text', 'run', 'format', 'close', 'action', 'steps'] },
+  text: str,
+  runTargets: { type: 'array', items: str },
+  format: str,
+  closeAll: bool, closeBrowsers: bool, closeExplorer: bool,
+  closeApps: { type: 'array', items: str },
+  actionKind: { type: 'string', enum: ['none', 'click', 'media', 'tab', 'email'] },
+  clickX: str, clickY: str, clickButton: { type: 'string', enum: ['Left', 'Right', 'Middle'] }, clickCount: int,
+  mediaKey: { type: 'string', enum: ['Volume_Up', 'Volume_Down', 'Volume_Mute', 'Media_Play_Pause', 'Media_Next', 'Media_Prev'] },
+  tabCmd: { type: 'string', enum: ['next', 'prev', 'new', 'close', 'reopen'] },
+  mailTo: str, mailSubject: str, mailBody: str,
+  steps: { type: 'array', items: STEP },
+  schedule: obj({
+    kind: { type: 'string', enum: ['off', 'once', 'daily', 'every'] },
+    at: str, time: str, days: { type: 'array', items: int }, every: int,
+    unit: { type: 'string', enum: ['sec', 'min', 'hour'] }, catchup: bool,
+  }),
+});
+
+const SCHEMA = obj({ reply: str, autokeys: { type: 'array', items: AUTOKEY } });
+
+const SYSTEM = `You are the assistant inside Pixenor Automate, a Windows app where people make "AutoKeys": small automations started by a trigger.
+The user tells you what they want, often in Banglish (Bangla written in English letters), Bangla, or simple English. Reply in the same style they write in, short and friendly.
+
+Every answer is JSON: "reply" (what you say) and "autokeys" (the AutoKeys you propose; empty when you only answer or ask a question). The user sees each proposed AutoKey as a card and adds it with one click, so propose complete, working ones. If something essential is missing (for example the text to type, or which site to open), ask in "reply" and propose nothing yet. Only invent a trigger when the user didn't give one; then pick a short, unusual word (like "@@", "sig1", ";date") or a free shortcut, and say which one you picked.
+
+How an AutoKey works:
+- Trigger, one of:
+  - A typed word: trigger = the word (no spaces, no ":" or backtick), all mods false. It runs when the user types it then Space or Enter.
+  - A key shortcut: at least one of mods shift/ctrl/alt/win true, trigger = ONE key: a letter/digit/symbol, or F1-F24, Space, Enter, Tab, Escape, Up, Down, Left, Right, Home, End, PgUp, PgDn, Insert, Delete, Backspace.
+  - A mouse button: trigger = XButton1 (back side button), XButton2 (forward side button), MButton (middle click), WheelUp, WheelDown, WheelLeft, WheelRight, LButton or RButton. clicks = 1-9 quick clicks needed. LButton/RButton need a mod or clicks >= 2. Mods may be combined.
+  - Only a schedule: trigger = "" and schedule set.
+  Avoid shortcuts Windows or common apps already use (Ctrl+C, Ctrl+V, Alt+Tab, Win+L ...). Ctrl+Alt+letter or Win+Alt+letter are usually free.
+- clicks = 1 unless the trigger is a mouse button with several clicks.
+- type, and the fields it uses (fill every other field with "", false, 0, [] or the first enum value):
+  - "text": types "text" (may contain new lines).
+  - "run": opens everything in "runTargets" in order: full URLs (https://...), folder paths (C:\\Users\\..., D:\\Work), or an installed app's plain name like "Chrome", "Figma", "Photoshop" (the app matches the name to the user's installed apps, listed below).
+  - "format": types "format", text with date/time placeholders {date:FORMAT} or {time:FORMAT}, where FORMAT uses d dd ddd dddd M MM MMM MMMM yy yyyy h hh H HH m mm s ss tt. Example "Today is {date:dddd, d MMMM yyyy}".
+  - "close": closeAll (every app, browser and folder) or any of closeBrowsers, closeExplorer, closeApps (app names like "Figma" or exe names like "figma.exe").
+  - "action": actionKind "click" (clickX, clickY as screen pixel numbers in strings, clickButton, clickCount 1 or 2; if the user doesn't know the position, use "" and tell them to press Pick position in the editor), "media" (mediaKey), "tab" (browser tab: tabCmd), or "email" (opens a Gmail draft: mailTo, mailSubject, mailBody). Use actionKind "none" for other types.
+  - "steps": "steps" run one after another. Step kinds: open (target, like runTargets), wait (sec), type (text, may use {date:...}), keys (key + ctrl/alt/shift/win, one key like in a shortcut), click (x, y, button, count), scroll (dir Up/Down, count), close (mode "active" closes the active window, mode "app" closes exe like "chrome.exe").
+- schedule: kind "off" normally. "once": at = "YYYY-MM-DDTHH:MM". "daily": time "HH:MM" (24h) and days (0=Sun ... 6=Sat). "every": every + unit. catchup true runs a missed once/daily run when the PC turns on. A schedule can be added to a trigger, or used alone.
+- title: a short name for the card, like "My email" or "Open work apps".
+
+You cannot change or delete existing AutoKeys; tell the user to do that in the editor.`;
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
+
+// ---- Firebase ID token check (RS256, Google's public keys) ----
+let jwks = null;
+let jwksAt = 0;
+const b64url = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+async function verifyToken(token) {
+  const [h, p, sig] = String(token || '').split('.');
+  if (!sig) throw new Error('no token');
+  const header = JSON.parse(new TextDecoder().decode(b64url(h)));
+  const claims = JSON.parse(new TextDecoder().decode(b64url(p)));
+  if (Date.now() - jwksAt > 3600e3 || !jwks) {
+    const r = await fetch('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com');
+    jwks = (await r.json()).keys;
+    jwksAt = Date.now();
+  }
+  const jwk = jwks.find((k) => k.kid === header.kid);
+  if (header.alg !== 'RS256' || !jwk) throw new Error('bad key');
+  const key = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, b64url(sig), new TextEncoder().encode(h + '.' + p));
+  const now = Date.now() / 1000;
+  if (!ok || claims.aud !== PROJECT_ID || claims.iss !== 'https://securetoken.google.com/' + PROJECT_ID
+    || !(claims.exp > now) || !(claims.iat <= now + 300) || !claims.sub) throw new Error('bad token');
+  return { uid: claims.sub, email: claims.email || '', verified: claims.email_verified === true, token };
+}
+const isAdmin = (u) => u.email === ADMIN_EMAIL && u.verified;
+
+// The user's own token may read their premium/{uid} (Firestore rules).
+async function isPremium(u) {
+  const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/premium/${u.uid}`,
+    { headers: { Authorization: 'Bearer ' + u.token } });
+  if (!r.ok) return false;
+  const f = (await r.json()).fields || {};
+  const active = f.active && f.active.booleanValue;
+  const until = f.until ? Number(f.until.integerValue || f.until.doubleValue || 0) : 0;
+  return !!active && (!until || until > Date.now());
+}
+
+async function takeQuota(env, uid) {
+  const k = `use:${uid}:${new Date().toISOString().slice(0, 10)}`;
+  const n = Number(await env.AK.get(k)) || 0;
+  if (n >= DAILY_LIMIT) return false;
+  await env.AK.put(k, String(n + 1), { expirationTtl: 2 * 86400 });
+  return true;
+}
+
+function cleanHistory(history) {
+  const msgs = [];
+  for (const m of Array.isArray(history) ? history.slice(-16) : []) {
+    const role = m && m.role === 'assistant' ? 'assistant' : 'user';
+    const text = String((m && m.text) || '').slice(0, 6000);
+    if (!text) continue;
+    if (msgs.length && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\n' + text;
+    else msgs.push({ role, content: text });
+  }
+  while (msgs.length && msgs[0].role !== 'user') msgs.shift();
+  return msgs;
+}
+
+// ---- providers: each returns the answer's JSON text ----
+async function askClaude(key, model, system, messages) {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model, max_tokens: 8000, system, messages, fallbacks: 'default',
+      output_config: { effort: 'low', format: { type: 'json_schema', schema: SCHEMA } },
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 ? 'badkey' : r.status === 429 || r.status === 529 ? 'busy' : (j.error && j.error.message) || 'HTTP ' + r.status);
+  if (j.stop_reason === 'refusal') return JSON.stringify({ reply: "Sorry, I can't help with that one.", autokeys: [] });
+  if (j.stop_reason === 'max_tokens') throw new Error('The answer was too long. Ask for fewer AutoKeys at once.');
+  return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
+}
+
+async function askGemini(key, model, system, messages) {
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, temperature: 0.3 },
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 403 || /API_KEY_INVALID|api key not valid/i.test(JSON.stringify(j)) ? 'badkey' : r.status === 429 ? 'busy' : (j.error && j.error.message) || 'HTTP ' + r.status);
+  const c = j.candidates && j.candidates[0];
+  return c && c.content ? (c.content.parts || []).map((p) => p.text || '').join('') : '';
+}
+
+async function askOpenAI(key, model, system, messages) {
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model, messages: [{ role: 'system', content: system }, ...messages],
+      response_format: { type: 'json_schema', json_schema: { name: 'autokeys', strict: true, schema: SCHEMA } },
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 ? 'badkey' : r.status === 429 ? 'busy' : (j.error && j.error.message) || 'HTTP ' + r.status);
+  const m = j.choices && j.choices[0] && j.choices[0].message;
+  if (m && m.refusal) return JSON.stringify({ reply: "Sorry, I can't help with that one.", autokeys: [] });
+  return (m && m.content) || '';
+}
+
+const ASK = { claude: askClaude, gemini: askGemini, openai: askOpenAI };
+
+async function readAi(env) {
+  return JSON.parse((await env.AK.get('ai')) || '{}');
+}
+function aiView(ai) {
+  const keys = ai.keys || {};
+  return {
+    provider: ai.provider || 'claude',
+    models: { ...DEFAULT_MODELS, ...(ai.models || {}) },
+    hints: Object.fromEntries(PROVIDERS.map((p) => [p, keys[p] ? '••••' + String(keys[p]).slice(-4) : ''])),
+    defaults: DEFAULT_MODELS,
+  };
+}
+
+async function assistant(req, env, user) {
+  if (!isAdmin(user) && !(await isPremium(user))) return json({ ok: false, error: 'notpremium' }, 402);
+  if (!(await takeQuota(env, user.uid))) return json({ ok: false, error: 'limit' }, 429);
+  const body = await req.json().catch(() => ({}));
+  const messages = cleanHistory(body.history);
+  if (!messages.length) return json({ ok: false, error: 'Empty message' }, 400);
+  const ai = await readAi(env);
+  const provider = PROVIDERS.includes(ai.provider) ? ai.provider : 'claude';
+  const key = (ai.keys || {})[provider];
+  if (!key) return json({ ok: false, error: 'noserver' }, 503);
+  const model = (ai.models || {})[provider] || DEFAULT_MODELS[provider];
+  const system = `${SYSTEM}\n\n${String(body.context || '').slice(0, 12000)}\n\nNow (user's local time): ${String(body.now || '').slice(0, 40)}`;
+  try {
+    const text = await ASK[provider](key, model, system, messages);
+    const data = JSON.parse(text);
+    if (typeof data.reply !== 'string') throw new Error('Bad answer from the AI');
+    if (!Array.isArray(data.autokeys)) data.autokeys = [];
+    return json({ ok: true, data, provider });
+  } catch (err) {
+    const m = String(err.message || err);
+    console.log('AI error', provider, m);
+    if (m === 'badkey') return json({ ok: false, error: 'Server key problem. Tell the app owner.' }, 502);
+    if (m === 'busy') return json({ ok: false, error: 'The AI is busy. Try again in a minute.' }, 503);
+    return json({ ok: false, error: m.startsWith('Unexpected') ? 'Bad answer from the AI' : m }, 502);
+  }
+}
+
+async function adminAi(req, env) {
+  const ai = await readAi(env);
+  if (req.method === 'GET') return json({ ok: true, ai: aiView(ai) });
+  const b = await req.json().catch(() => ({}));
+  if (!PROVIDERS.includes(b.provider)) return json({ ok: false, error: 'Pick a provider' }, 400);
+  const keys = { ...(ai.keys || {}) };
+  const models = { ...(ai.models || {}) };
+  for (const p of PROVIDERS) {
+    const k = b.keys && typeof b.keys[p] === 'string' ? b.keys[p].trim() : '';
+    if (k === '-') delete keys[p];
+    else if (k) keys[p] = k.slice(0, 300);
+    if (b.models && typeof b.models[p] === 'string') models[p] = b.models[p].trim().slice(0, 80) || DEFAULT_MODELS[p];
+  }
+  if (!keys[b.provider]) return json({ ok: false, error: `Add a key for ${b.provider} first.` }, 400);
+  const next = { provider: b.provider, keys, models, updatedAt: Date.now() };
+  await env.AK.put('ai', JSON.stringify(next));
+  return json({ ok: true, ai: aiView(next) });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, name: 'Pixenor Automate AI' });
+    let user;
+    try { user = await verifyToken(String(req.headers.get('Authorization') || '').replace(/^Bearer /, '')); } catch { return json({ ok: false, error: 'Sign in again.' }, 401); }
+    if (url.pathname === '/assistant' && req.method === 'POST') return assistant(req, env, user);
+    if (url.pathname === '/admin/ai') {
+      if (!isAdmin(user)) return json({ ok: false, error: 'Admin only.' }, 403);
+      return adminAi(req, env);
+    }
+    return json({ ok: false, error: 'Not found' }, 404);
+  },
+};
