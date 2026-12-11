@@ -1,6 +1,6 @@
 {
-  "version": "2.3.0",
-  "notes": "Sign out clears AutoKeys from the PC. Account and Sync merged in Settings. Pick button comes first.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.3.0/Pixenor-Automate-Setup-v2.3.0.zip",
-  "size": 154865991
+  "version": "2.4.0",
+  "notes": "The app is now called AutoKeys. Media and volume actions now have icons.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.4.0/Pixenor-Automate-Setup-v2.4.0.zip",
+  "size": 154866580
 }
