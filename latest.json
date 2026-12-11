@@ -1,6 +1,6 @@
 {
-  "version": "2.5.0",
-  "notes": "New Screenshot action \u2014 select any area of the screen, mark it up (pen, box, arrow, text) and copy or save it, built right in like Lightshot. Plus a new Key button to use PrtSc or F-keys on their own as a trigger.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.5.0/Pixenor-Automate-Setup-v2.5.0.zip",
-  "size": 154874497
+  "version": "2.6.0",
+  "notes": "New ScreenRec action \u2014 record your screen to a video with a small, light control bar (Start, pause, Stop, optional mic), built in like ScreenRec. The logo now matches your theme: blue in light mode, dark in dark mode.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.6.0/Pixenor-Automate-Setup-v2.6.0.zip",
+  "size": 154883215
 }

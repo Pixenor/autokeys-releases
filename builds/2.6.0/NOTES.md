@@ -1,0 +1,1 @@
+New ScreenRec action — record your screen to a video with a small, light control bar (Start, pause, Stop, optional mic), built in like ScreenRec. The logo now matches your theme: blue in light mode, dark in dark mode.
