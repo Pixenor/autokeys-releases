@@ -249,6 +249,8 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, name: 'Pixenor Automate AI' });
+    // Country of this request (Cloudflare adds it). Used only for the admin PC list; no IP is stored.
+    if (url.pathname === '/ping') return json({ ok: true, country: (req.cf && req.cf.country) || '' });
     let user;
     try { user = await verifyToken(String(req.headers.get('Authorization') || '').replace(/^Bearer /, '')); } catch { return json({ ok: false, error: 'Sign in again.' }, 401); }
     if (url.pathname === '/assistant' && req.method === 'POST') return assistant(req, env, user);
