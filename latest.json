@@ -1,6 +1,6 @@
 {
-  "version": "2.1.0",
-  "notes": "Admin panel: countries, online status, per-user AutoKeys. Schedule chip in the trigger box. What's new popup after updates.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.1.0/Pixenor-Automate-Setup-v2.1.0.zip",
-  "size": 154865340
+  "version": "2.2.0",
+  "notes": "Premium now covers Assistant, Schedule, Quick action and Many steps. Cursor icon on Pick buttons.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.2.0/Pixenor-Automate-Setup-v2.2.0.zip",
+  "size": 154865811
 }
