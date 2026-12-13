@@ -1,6 +1,6 @@
 {
-  "version": "2.12.0",
-  "notes": "Screenshot copy fixed: Alt + S, select an area, press Ctrl + C (or Copy), and paste anywhere. The AI Assistant retries by itself when Google's AI is busy.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.12.0/Pixenor-Automate-Setup-v2.12.0.zip",
-  "size": 160163892
+  "version": "2.13.0",
+  "notes": "The Assistant adds what you ask for right away, with Edit and Undo if you change your mind. A one-time schedule shows Done after it runs, with Remove and Repeat daily.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.13.0/Pixenor-Automate-Setup-v2.13.0.zip",
+  "size": 160165447
 }
