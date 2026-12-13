@@ -1,0 +1,1 @@
+Telegram remote control: connect your own bot in Settings, then from your phone get a screenshot (/ss), a screen recording (/rec 10) or any file from your PC (/files, /find). Only your Telegram account can use it.
