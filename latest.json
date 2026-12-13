@@ -1,6 +1,6 @@
 {
-  "version": "2.10.0",
-  "notes": "Sign out right away. Each AutoKey in its own box. No Premium card when Premium is off. Admin panel: Default AutoKeys for every user, and a Test the AI button; the Assistant now says why the AI could not answer.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.10.0/Pixenor-Automate-Setup-v2.10.0.zip",
-  "size": 160159815
+  "version": "2.11.0",
+  "notes": "Screenshot: Ctrl + C now copies (also Enter, Ctrl + S, Esc) when started with Alt + S. Admin: make new Featured AutoKeys for every user. The AI uses Google's current Gemini model.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.11.0/Pixenor-Automate-Setup-v2.11.0.zip",
+  "size": 160161092
 }
