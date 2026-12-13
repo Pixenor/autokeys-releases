@@ -1,6 +1,6 @@
 {
-  "version": "2.13.0",
-  "notes": "The Assistant adds what you ask for right away, with Edit and Undo if you change your mind. A one-time schedule shows Done after it runs, with Remove and Repeat daily.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.13.0/Pixenor-Automate-Setup-v2.13.0.zip",
-  "size": 160165447
+  "version": "2.14.0",
+  "notes": "Email can now send itself: it waits for Gmail to load, then sends. The Assistant uses this when you ask it to send a mail, and it now finds Windows apps like Notepad, Calculator and Paint.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.14.0/Pixenor-Automate-Setup-v2.14.0.zip",
+  "size": 160166448
 }
