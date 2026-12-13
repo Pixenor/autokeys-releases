@@ -1,6 +1,6 @@
 {
-  "version": "2.9.0",
-  "notes": "New app icon. Mouse button next to More keys and a shorter Schedule button. The Assistant understands Bangla, Banglish and English. Home page fix. Admin panel Features tab: show, hide, reorder and Premium-lock every feature and icon.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.9.0/Pixenor-Automate-Setup-v2.9.0.zip",
-  "size": 160158087
+  "version": "2.10.0",
+  "notes": "Sign out right away. Each AutoKey in its own box. No Premium card when Premium is off. Admin panel: Default AutoKeys for every user, and a Test the AI button; the Assistant now says why the AI could not answer.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.10.0/Pixenor-Automate-Setup-v2.10.0.zip",
+  "size": 160159815
 }
