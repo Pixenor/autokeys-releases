@@ -1,0 +1,1 @@
+New app icon. Mouse button next to More keys and a shorter Schedule button. The Assistant understands Bangla, Banglish and English. Home page fix. Admin panel Features tab: show, hide, reorder and Premium-lock every feature and icon.
