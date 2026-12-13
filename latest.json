@@ -1,6 +1,6 @@
 {
-  "version": "2.7.0",
-  "notes": "New Modern layout: a dashboard home with a side rail, switchable in Settings. Keep Classic or try Modern \u2014 your choice syncs across PCs.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.7.0/Pixenor-Automate-Setup-v2.7.0.zip",
-  "size": 154885789
+  "version": "2.8.0",
+  "notes": "Alt + S screenshot and Alt + R screen record built in (also on the left rail). New layout with a cleaner list and editor. Admin panel: pick the layout for everyone, turn Premium off, and change the logos and app icon.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.8.0/Pixenor-Automate-Setup-v2.8.0.zip",
+  "size": 159941379
 }

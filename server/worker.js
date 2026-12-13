@@ -103,8 +103,19 @@ async function verifyToken(token) {
 }
 const isAdmin = (u) => u.email === ADMIN_EMAIL && u.verified;
 
+// Admin > App can turn Premium off: then everyone may use the Assistant (config/app is public).
+async function premiumOff() {
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/config/app`);
+    if (!r.ok) return false;
+    const f = (await r.json()).fields || {};
+    return !!(f.premiumOff && f.premiumOff.booleanValue);
+  } catch { return false; }
+}
+
 // The user's own token may read their premium/{uid} (Firestore rules).
 async function isPremium(u) {
+  if (await premiumOff()) return true;
   const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/premium/${u.uid}`,
     { headers: { Authorization: 'Bearer ' + u.token } });
   if (!r.ok) return false;
