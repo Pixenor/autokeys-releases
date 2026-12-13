@@ -1,0 +1,1 @@
+Alt + S screenshot and Alt + R screen record built in (also on the left rail). New layout with a cleaner list and editor. Admin panel: pick the layout for everyone, turn Premium off, and change the logos and app icon.
