@@ -1,6 +1,6 @@
 {
-  "version": "2.19.0",
-  "notes": "Telegram remote control: connect your own bot in Settings, then from your phone get a screenshot (/ss), a screen recording (/rec 10) or any file from your PC (/files, /find). Only your Telegram account can use it.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.19.0/Pixenor-Automate-Setup-v2.19.0.zip",
-  "size": 160183244
+  "version": "2.20.0",
+  "notes": "Telegram: send /live (or tap Live) to watch your PC screen live in your phone browser. The link is private, works for 30 minutes, and /stop ends it.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.20.0/Pixenor-Automate-Setup-v2.20.0.zip",
+  "size": 160186885
 }
