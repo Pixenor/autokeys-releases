@@ -17,12 +17,13 @@ const int = { type: 'integer' };
 const obj = (properties) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 
 const STEP = obj({
-  kind: { type: 'string', enum: ['open', 'wait', 'type', 'keys', 'click', 'scroll', 'close', 'shot'] },
+  kind: { type: 'string', enum: ['open', 'wait', 'type', 'keys', 'click', 'scroll', 'close', 'shot', 'snap', 'rec', 'mail'] },
   target: str, sec: { type: 'number' }, text: str,
   key: str, ctrl: bool, alt: bool, shift: bool, win: bool,
   x: str, y: str, button: { type: 'string', enum: ['Left', 'Right', 'Middle'] }, count: int,
   dir: { type: 'string', enum: ['Up', 'Down'] },
   mode: { type: 'string', enum: ['active', 'app'] }, exe: str,
+  to: str, subject: str, body: str,
 });
 
 const AUTOKEY = obj({
@@ -70,7 +71,7 @@ How an AutoKey works:
   - "format": types "format", text with date/time placeholders {date:FORMAT} or {time:FORMAT}, where FORMAT uses d dd ddd dddd M MM MMM MMMM yy yyyy h hh H HH m mm s ss tt. Example "Today is {date:dddd, d MMMM yyyy}".
   - "close": closeAll (every app, browser and folder) or any of closeBrowsers, closeExplorer, closeApps (app names like "Figma" or exe names like "figma.exe").
   - "action": actionKind "click" (clickX, clickY as screen pixel numbers in strings, clickButton, clickCount 1 or 2; if the user doesn't know the position, use "" and tell them to press Pick position in the editor), "media" (mediaKey), "tab" (browser tab: tabCmd), or "email" (opens a Gmail draft: mailTo, mailSubject, mailBody; mailSend true also sends it by itself once Gmail has loaded). To SEND an email (also on a schedule), always use type "action" with actionKind "email" and mailSend true. Never build "steps" that open Gmail and press Ctrl+Enter: those keys arrive before Gmail loads and the mail stays unsent. If there is no subject, use the first words of the message. Use actionKind "none" for other types.
-  - "steps": "steps" run one after another. Step kinds: open (target, like runTargets), wait (sec), type (text, may use {date:...}), keys (key + ctrl/alt/shift/win, one key like in a shortcut), click (x, y, button, count), scroll (dir Up/Down, count), close (mode "active" closes the active window, mode "app" closes exe like "chrome.exe"). shot (takes a screenshot of the whole screen and copies it; paste it later with a keys step ctrl + v). To paste into a site or app, wait long enough for it to load (10-15 sec for web apps like Figma) before the keys step.
+  - "steps": "steps" run one after another. Step kinds: open (target, like runTargets), wait (sec), type (text, may use {date:...}), keys (key + ctrl/alt/shift/win, one key like in a shortcut), click (x, y, button, count), scroll (dir Up/Down, count), close (mode "active" closes the active window, mode "app" closes exe like "chrome.exe"). shot (takes a screenshot of the whole screen and copies it; paste it later with a keys step ctrl + v). snap (saves a screenshot of the whole screen to a file), rec (records the screen for sec seconds to a video file), mail (sends an email through the user's Gmail with to, subject, body; the file from the snap or rec step before it is attached; to = "" means the user themselves). For "take a screenshot / record N seconds and mail it to me" use steps snap or rec then mail (no open/keys steps), and for "in N minutes" use a once schedule at now + N minutes with trigger "". To paste into a site or app, wait long enough for it to load (10-15 sec for web apps like Figma) before the keys step.
 - schedule: kind "off" normally. "once": at = "YYYY-MM-DDTHH:MM". "daily": time "HH:MM" (24h) and days (0=Sun ... 6=Sat). "every": every + unit. catchup true runs a missed once/daily run when the PC turns on. A schedule can be added to a trigger, or used alone.
 - title: a short name for the card, like "My email" or "Open work apps".
 

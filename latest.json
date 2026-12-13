@@ -1,6 +1,6 @@
 {
-  "version": "2.17.0",
-  "notes": "New Password AutoKey: type a short word (like typemyfb) and it types your saved password. Passwords stay encrypted on this PC only, show as dots, and the eye icon needs your AutoKeys PIN.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.17.0/Pixenor-Automate-Setup-v2.17.0.zip",
-  "size": 160170782
+  "version": "2.18.0",
+  "notes": "New steps: Save screenshot, Record screen and Email it (sends the picture or video to you through Gmail). Ask the Assistant \"in 5 minutes take a screenshot and mail it to me\". Set up Gmail once in Settings > Email from AutoKeys.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.18.0/Pixenor-Automate-Setup-v2.18.0.zip",
+  "size": 160176601
 }
