@@ -40,7 +40,7 @@ const AUTOKEY = obj({
   clickX: str, clickY: str, clickButton: { type: 'string', enum: ['Left', 'Right', 'Middle'] }, clickCount: int,
   mediaKey: { type: 'string', enum: ['Volume_Up', 'Volume_Down', 'Volume_Mute', 'Media_Play_Pause', 'Media_Next', 'Media_Prev'] },
   tabCmd: { type: 'string', enum: ['next', 'prev', 'new', 'close', 'reopen'] },
-  mailTo: str, mailSubject: str, mailBody: str,
+  mailTo: str, mailSubject: str, mailBody: str, mailSend: bool,
   steps: { type: 'array', items: STEP },
   schedule: obj({
     kind: { type: 'string', enum: ['off', 'once', 'daily', 'every'] },
@@ -69,7 +69,7 @@ How an AutoKey works:
   - "run": opens everything in "runTargets" in order: full URLs (https://...), folder paths (C:\\Users\\..., D:\\Work), or an installed app's plain name like "Chrome", "Figma", "Photoshop" (the app matches the name to the user's installed apps, listed below).
   - "format": types "format", text with date/time placeholders {date:FORMAT} or {time:FORMAT}, where FORMAT uses d dd ddd dddd M MM MMM MMMM yy yyyy h hh H HH m mm s ss tt. Example "Today is {date:dddd, d MMMM yyyy}".
   - "close": closeAll (every app, browser and folder) or any of closeBrowsers, closeExplorer, closeApps (app names like "Figma" or exe names like "figma.exe").
-  - "action": actionKind "click" (clickX, clickY as screen pixel numbers in strings, clickButton, clickCount 1 or 2; if the user doesn't know the position, use "" and tell them to press Pick position in the editor), "media" (mediaKey), "tab" (browser tab: tabCmd), or "email" (opens a Gmail draft: mailTo, mailSubject, mailBody). Use actionKind "none" for other types.
+  - "action": actionKind "click" (clickX, clickY as screen pixel numbers in strings, clickButton, clickCount 1 or 2; if the user doesn't know the position, use "" and tell them to press Pick position in the editor), "media" (mediaKey), "tab" (browser tab: tabCmd), or "email" (opens a Gmail draft: mailTo, mailSubject, mailBody; mailSend true also sends it by itself once Gmail has loaded). To SEND an email (also on a schedule), always use type "action" with actionKind "email" and mailSend true. Never build "steps" that open Gmail and press Ctrl+Enter: those keys arrive before Gmail loads and the mail stays unsent. If there is no subject, use the first words of the message. Use actionKind "none" for other types.
   - "steps": "steps" run one after another. Step kinds: open (target, like runTargets), wait (sec), type (text, may use {date:...}), keys (key + ctrl/alt/shift/win, one key like in a shortcut), click (x, y, button, count), scroll (dir Up/Down, count), close (mode "active" closes the active window, mode "app" closes exe like "chrome.exe").
 - schedule: kind "off" normally. "once": at = "YYYY-MM-DDTHH:MM". "daily": time "HH:MM" (24h) and days (0=Sun ... 6=Sat). "every": every + unit. catchup true runs a missed once/daily run when the PC turns on. A schedule can be added to a trigger, or used alone.
 - title: a short name for the card, like "My email" or "Open work apps".
