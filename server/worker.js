@@ -9,7 +9,7 @@ const PROJECT_ID = 'pixenor-autokeys';
 const ADMIN_EMAIL = 'thepixenor@gmail.com';
 const DAILY_LIMIT = 80;
 const PROVIDERS = ['claude', 'gemini', 'openai'];
-const DEFAULT_MODELS = { claude: 'claude-opus-5-5', gemini: 'gemini-2.5-flash', openai: 'gpt-5-mini' };
+const DEFAULT_MODELS = { claude: 'claude-opus-5-5', gemini: 'gemini-flash-latest', openai: 'gpt-5-mini' };
 
 const str = { type: 'string' };
 const bool = { type: 'boolean' };
@@ -226,7 +226,9 @@ async function assistant(req, env, user) {
   const provider = PROVIDERS.includes(ai.provider) ? ai.provider : 'claude';
   const key = (ai.keys || {})[provider];
   if (!key) return json({ ok: false, error: 'noserver' }, 503);
-  const model = (ai.models || {})[provider] || DEFAULT_MODELS[provider];
+  let model = (ai.models || {})[provider] || DEFAULT_MODELS[provider];
+  // Google retired gemini-2.5-flash for new keys; move old saved settings to the current alias.
+  if (provider === 'gemini' && /^gemini-(1\.|2\.0|2\.5-flash$)/.test(model)) model = DEFAULT_MODELS.gemini;
   const system = `${SYSTEM}\n\n${String(body.context || '').slice(0, 12000)}\n\nNow (user's local time): ${String(body.now || '').slice(0, 40)}`;
   try {
     const text = await ASK[provider](key, model, system, messages);

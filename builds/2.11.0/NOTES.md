@@ -1,0 +1,1 @@
+Screenshot: Ctrl + C now copies (also Enter, Ctrl + S, Esc) when started with Alt + S. Admin: make new Featured AutoKeys for every user. The AI uses Google's current Gemini model.
