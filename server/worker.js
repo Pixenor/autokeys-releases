@@ -169,7 +169,23 @@ async function askClaude(key, model, system, messages) {
   return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
 }
 
+// Google sometimes answers "model is experiencing high demand" (503) or 429. Try again once,
+// then fall back to the lighter model, so the user rarely sees an error.
 async function askGemini(key, model, system, messages) {
+  const tries = [model, model, ...['gemini-flash-lite-latest', 'gemini-flash-latest'].filter((m) => m !== model)];
+  let last;
+  for (let i = 0; i < tries.length; i++) {
+    try { return await askGeminiOnce(key, tries[i], system, messages); } catch (err) {
+      last = err;
+      const m = String(err.message || err);
+      if (m === 'badkey' || !(m === 'busy' || /high demand|overloaded|unavailable|HTTP 5\d\d|internal/i.test(m))) throw err;
+      if (i === 0) await new Promise((r) => setTimeout(r, 1200));
+    }
+  }
+  throw last;
+}
+
+async function askGeminiOnce(key, model, system, messages) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -180,7 +196,7 @@ async function askGemini(key, model, system, messages) {
     }),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(r.status === 403 || /API_KEY_INVALID|api key not valid/i.test(JSON.stringify(j)) ? 'badkey' : r.status === 429 ? 'busy' : (j.error && j.error.message) || 'HTTP ' + r.status);
+  if (!r.ok) throw new Error(r.status === 403 || /API_KEY_INVALID|api key not valid/i.test(JSON.stringify(j)) ? 'badkey' : r.status === 429 || r.status === 503 ? 'busy' : (j.error && j.error.message) || 'HTTP ' + r.status);
   const c = j.candidates && j.candidates[0];
   return c && c.content ? (c.content.parts || []).map((p) => p.text || '').join('') : '';
 }
