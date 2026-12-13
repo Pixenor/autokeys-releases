@@ -1,0 +1,1 @@
+New steps: Save screenshot, Record screen and Email it (sends the picture or video to you through Gmail). Ask the Assistant "in 5 minutes take a screenshot and mail it to me". Set up Gmail once in Settings > Email from AutoKeys.
