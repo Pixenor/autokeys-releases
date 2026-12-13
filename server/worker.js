@@ -103,13 +103,19 @@ async function verifyToken(token) {
 }
 const isAdmin = (u) => u.email === ADMIN_EMAIL && u.verified;
 
-// Admin > App can turn Premium off: then everyone may use the Assistant (config/app is public).
+// Admin > App can turn Premium off, or Admin > Features can make the Assistant free: then everyone
+// may use it (config/app is public).
 async function premiumOff() {
   try {
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/config/app`);
     if (!r.ok) return false;
     const f = (await r.json()).fields || {};
-    return !!(f.premiumOff && f.premiumOff.booleanValue);
+    if (f.premiumOff && f.premiumOff.booleanValue) return true;
+    // Admin > Features can make the Assistant free for everyone.
+    let ui = null;
+    try { ui = f.ui && f.ui.stringValue ? JSON.parse(f.ui.stringValue) : null; } catch { ui = null; }
+    const pro = ui && ui.extras && Array.isArray(ui.extras.pro) ? ui.extras.pro : ['assistant'];
+    return !pro.includes('assistant');
   } catch { return false; }
 }
 

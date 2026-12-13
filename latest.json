@@ -1,6 +1,6 @@
 {
-  "version": "2.8.0",
-  "notes": "Alt + S screenshot and Alt + R screen record built in (also on the left rail). New layout with a cleaner list and editor. Admin panel: pick the layout for everyone, turn Premium off, and change the logos and app icon.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.8.0/Pixenor-Automate-Setup-v2.8.0.zip",
-  "size": 159941379
+  "version": "2.9.0",
+  "notes": "New app icon. Mouse button next to More keys and a shorter Schedule button. The Assistant understands Bangla, Banglish and English. Home page fix. Admin panel Features tab: show, hide, reorder and Premium-lock every feature and icon.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.9.0/Pixenor-Automate-Setup-v2.9.0.zip",
+  "size": 160158087
 }
