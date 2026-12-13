@@ -1,6 +1,6 @@
 {
-  "version": "2.16.0",
-  "notes": "The Assistant has a backup AI: if one is busy it asks the next one (Groq has free keys). When no AI can answer it says so and adds nothing.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.16.0/Pixenor-Automate-Setup-v2.16.0.zip",
-  "size": 160167338
+  "version": "2.17.0",
+  "notes": "New Password AutoKey: type a short word (like typemyfb) and it types your saved password. Passwords stay encrypted on this PC only, show as dots, and the eye icon needs your AutoKeys PIN.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.17.0/Pixenor-Automate-Setup-v2.17.0.zip",
+  "size": 160170782
 }
