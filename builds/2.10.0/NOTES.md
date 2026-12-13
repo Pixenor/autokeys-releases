@@ -1,0 +1,1 @@
+Sign out right away. Each AutoKey in its own box. No Premium card when Premium is off. Admin panel: Default AutoKeys for every user, and a Test the AI button; the Assistant now says why the AI could not answer.
