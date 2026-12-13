@@ -8,8 +8,8 @@
 const PROJECT_ID = 'pixenor-autokeys';
 const ADMIN_EMAIL = 'thepixenor@gmail.com';
 const DAILY_LIMIT = 80;
-const PROVIDERS = ['claude', 'gemini', 'openai'];
-const DEFAULT_MODELS = { claude: 'claude-opus-5-5', gemini: 'gemini-flash-latest', openai: 'gpt-5-mini' };
+const PROVIDERS = ['claude', 'gemini', 'openai', 'groq'];
+const DEFAULT_MODELS = { claude: 'claude-opus-5-5', gemini: 'gemini-flash-latest', openai: 'gpt-5-mini', groq: 'openai/gpt-oss-120b' };
 
 const str = { type: 'string' };
 const bool = { type: 'boolean' };
@@ -217,7 +217,23 @@ async function askOpenAI(key, model, system, messages) {
   return (m && m.content) || '';
 }
 
-const ASK = { claude: askClaude, gemini: askGemini, openai: askOpenAI };
+// Groq: free API keys (console.groq.com) running OpenAI's open gpt-oss models, same API shape as OpenAI.
+async function askGroq(key, model, system, messages) {
+  const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model, temperature: 0.3, messages: [{ role: 'system', content: system }, ...messages],
+      response_format: { type: 'json_schema', json_schema: { name: 'autokeys', strict: true, schema: SCHEMA } },
+    }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(r.status === 401 ? 'badkey' : r.status === 429 || r.status === 503 ? 'busy' : (j.error && j.error.message) || 'HTTP ' + r.status);
+  const m = j.choices && j.choices[0] && j.choices[0].message;
+  return (m && m.content) || '';
+}
+
+const ASK = { claude: askClaude, gemini: askGemini, openai: askOpenAI, groq: askGroq };
 
 async function readAi(env) {
   return JSON.parse((await env.AK.get('ai')) || '{}');
@@ -239,26 +255,31 @@ async function assistant(req, env, user) {
   const messages = cleanHistory(body.history);
   if (!messages.length) return json({ ok: false, error: 'Empty message' }, 400);
   const ai = await readAi(env);
-  const provider = PROVIDERS.includes(ai.provider) ? ai.provider : 'claude';
-  const key = (ai.keys || {})[provider];
-  if (!key) return json({ ok: false, error: 'noserver' }, 503);
-  let model = (ai.models || {})[provider] || DEFAULT_MODELS[provider];
-  // Google retired gemini-2.5-flash for new keys; move old saved settings to the current alias.
-  if (provider === 'gemini' && /^gemini-(1\.|2\.0|2\.5-flash$)/.test(model)) model = DEFAULT_MODELS.gemini;
+  const keys = ai.keys || {};
+  const first = PROVIDERS.includes(ai.provider) ? ai.provider : 'claude';
+  // The chosen AI first; if it is busy or fails, every other AI that has a key, so the user still gets an answer.
+  const order = [first, ...PROVIDERS.filter((p) => p !== first)].filter((p) => keys[p]);
+  if (!order.length) return json({ ok: false, error: 'noserver' }, 503);
   const system = `${SYSTEM}\n\n${String(body.context || '').slice(0, 12000)}\n\nNow (user's local time): ${String(body.now || '').slice(0, 40)}`;
-  try {
-    const text = await ASK[provider](key, model, system, messages);
-    const data = JSON.parse(text);
-    if (typeof data.reply !== 'string') throw new Error('Bad answer from the AI');
-    if (!Array.isArray(data.autokeys)) data.autokeys = [];
-    return json({ ok: true, data, provider });
-  } catch (err) {
-    const m = String(err.message || err);
-    console.log('AI error', provider, m);
-    if (m === 'badkey') return json({ ok: false, error: 'Server key problem. Tell the app owner.' }, 502);
-    if (m === 'busy') return json({ ok: false, error: 'The AI is busy. Try again in a minute.' }, 503);
-    return json({ ok: false, error: m.startsWith('Unexpected') ? 'Bad answer from the AI' : m }, 502);
+  let last = '';
+  for (const provider of order) {
+    let model = (ai.models || {})[provider] || DEFAULT_MODELS[provider];
+    // Google retired gemini-2.5-flash for new keys; move old saved settings to the current alias.
+    if (provider === 'gemini' && /^gemini-(1\.|2\.0|2\.5-flash$)/.test(model)) model = DEFAULT_MODELS.gemini;
+    try {
+      const text = await ASK[provider](keys[provider], model, system, messages);
+      const data = JSON.parse(text);
+      if (typeof data.reply !== 'string') throw new Error('Bad answer from the AI');
+      if (!Array.isArray(data.autokeys)) data.autokeys = [];
+      return json({ ok: true, data, provider });
+    } catch (err) {
+      last = String(err.message || err);
+      console.log('AI error', provider, last);
+    }
   }
+  if (last === 'badkey') return json({ ok: false, error: 'Server key problem. Tell the app owner.' }, 502);
+  if (last === 'busy') return json({ ok: false, error: 'The AI is busy. Try again in a minute.' }, 503);
+  return json({ ok: false, error: last.startsWith('Unexpected') ? 'Bad answer from the AI' : last }, 502);
 }
 
 async function adminAi(req, env) {
