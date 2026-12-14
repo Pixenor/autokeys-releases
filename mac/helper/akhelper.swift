@@ -593,8 +593,7 @@ func handle(_ j: [String: Any]) {
         let p = mouseLocation()
         for i in 1...max(1, min(3, j["n"] as? Int ?? 1)) {
             for t in [CGEventType.otherMouseDown, .otherMouseUp] {
-                let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .center)
-                e?.setIntegerValueField(.mouseEventButtonNumber, value: 3)
+                let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: CGMouseButton(rawValue: 3) ?? .center)
                 e?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
                 post(e)
                 usleep(20000)
