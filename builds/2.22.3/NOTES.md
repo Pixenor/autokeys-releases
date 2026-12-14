@@ -1,0 +1,1 @@
+Phone app: reconnects by itself after the PC sleeps or the internet drops (AutoKeys now checks its phone link every minute and right after waking up, and makes a new one when it stops working). Includes everything in 2.22.2.
