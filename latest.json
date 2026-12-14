@@ -1,6 +1,6 @@
 {
-  "version": "2.22.1",
-  "notes": "Fix: the update no longer stops with \"Close AutoKeys and try again\" when the phone app is on (the setup now closes the phone tunnel and other AutoKeys helpers). Includes everything in 2.22.0.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.22.1/Pixenor-Automate-Setup-v2.22.1.zip",
-  "size": 160216914
+  "version": "2.22.2",
+  "notes": "Fix: \"Check for updates\" no longer stops with \"Close AutoKeys and try again\" (the setup window itself was starting inside the install folder). Includes everything in 2.22.0 and 2.22.1.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.22.2/Pixenor-Automate-Setup-v2.22.2.zip",
+  "size": 160217343
 }
