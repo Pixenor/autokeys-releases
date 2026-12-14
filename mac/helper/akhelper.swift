@@ -279,7 +279,7 @@ let tapCallback: CGEventTapCallBack = { _, type, ev, _ in
         if swallowUp.contains(code) { swallowUp.remove(code); swallow = true }
     case .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseUp, .rightMouseUp, .otherMouseUp, .scrollWheel:
         if debugEvents && (type == .otherMouseDown || type == .otherMouseUp) {
-            emit(["e": "dbg", "type": Int(type.rawValue), "btn": Int(ev.getIntegerValueField(.mouseEventButtonNumber))])
+            emit(["e": "dbg", "type": Int(type.rawValue), "btn": Int(ev.getIntegerValueField(.mouseEventButtonNumber)), "flags": Int(ev.flags.intersection(MOD_MASK).rawValue)])
         }
         swallow = handleMouse(type, ev)
     default:
@@ -380,6 +380,14 @@ func sendMedia(_ key: Int) {
     }
 }
 
+// Mouse events made from our private source would carry the modifier flags of the last
+// key combo we sent (a click after Cmd + End became a Cmd-click). Give them only the
+// modifiers the user really holds.
+func mouseEv(_ type: CGEventType, _ p: CGPoint, _ btn: CGMouseButton) -> CGEvent? {
+    let e = CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: p, mouseButton: btn)
+    e?.flags = CGEventSource.flagsState(.combinedSessionState).intersection(MOD_MASK)
+    return e
+}
 func mouseLocation() -> CGPoint { return CGEvent(source: nil)?.location ?? .zero }
 func screensUnion() -> CGRect {
     var count: UInt32 = 0
@@ -401,17 +409,17 @@ func moveTo(_ p: CGPoint) {
     var btn = CGMouseButton.left
     if held.contains("l") { type = .leftMouseDragged } else if held.contains("r") { type = .rightMouseDragged; btn = .right }
     else if held.contains("m") { type = .otherMouseDragged; btn = .center }
-    post(CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: p, mouseButton: btn))
+    post(mouseEv(type, p, btn))
 }
 func click(at p: CGPoint, _ b: String, _ n: Int) {
     let (btn, downT, upT, _) = buttonInfo(b)
     for i in 1...max(1, n) {
-        let d = CGEvent(mouseEventSource: src, mouseType: downT, mouseCursorPosition: p, mouseButton: btn)
+        let d = mouseEv(downT, p, btn)
         d?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
         d?.flags = []
         post(d)
         usleep(15000)
-        let u = CGEvent(mouseEventSource: src, mouseType: upT, mouseCursorPosition: p, mouseButton: btn)
+        let u = mouseEv(upT, p, btn)
         u?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
         u?.flags = []
         post(u)
@@ -589,7 +597,7 @@ func handle(_ j: [String: Any]) {
         let (btn, downT, upT, _) = buttonInfo(b)
         let key = String(b.prefix(1))
         if c == "down" { held.insert(key) } else { held.remove(key) }
-        let e = CGEvent(mouseEventSource: src, mouseType: c == "down" ? downT : upT, mouseCursorPosition: mouseLocation(), mouseButton: btn)
+        let e = mouseEv(c == "down" ? downT : upT, mouseLocation(), btn)
         e?.setIntegerValueField(.mouseEventClickState, value: 1)
         post(e)
     case "xbutton":
@@ -597,7 +605,7 @@ func handle(_ j: [String: Any]) {
         let p = mouseLocation()
         for i in 1...max(1, min(3, j["n"] as? Int ?? 1)) {
             for t in [CGEventType.otherMouseDown, .otherMouseUp] {
-                let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: CGMouseButton(rawValue: 3) ?? .center)
+                let e = mouseEv(t, p, CGMouseButton(rawValue: 3) ?? .center)
                 e?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
                 post(e)
                 usleep(20000)
@@ -607,7 +615,9 @@ func handle(_ j: [String: Any]) {
     case "scroll":
         let dy = Int32(max(-100, min(100, j["dy"] as? Int ?? 0)))
         let dx = Int32(max(-100, min(100, j["dx"] as? Int ?? 0)))
-        post(CGEvent(scrollWheelEvent2Source: src, units: .line, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0))
+        let e = CGEvent(scrollWheelEvent2Source: src, units: .line, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0)
+        e?.flags = CGEventSource.flagsState(.combinedSessionState).intersection(MOD_MASK)
+        post(e)
     case "front": reply.merge(axWindowInfo()) { a, _ in a }
     case "closewin": closeFrontWindow()
     case "focustext":
