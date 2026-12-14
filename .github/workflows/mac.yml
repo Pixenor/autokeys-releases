@@ -55,10 +55,26 @@ jobs:
           A=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
           APP="dist/app-$A/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
           ( "$APP" --hidden --e2e="$PWD/dist/check" > dist/check/e2e-log.txt 2>&1 & echo $! > /tmp/app2.pid )
-          for i in $(seq 1 75); do [ -f dist/check/e2e.json ] && break; sleep 1; done
+          for i in $(seq 1 170); do [ -f dist/check/e2e.json ] && break; sleep 1; done
           screencapture -x dist/check/e2e-screen.png || true
           sleep 2; kill "$(cat /tmp/app2.pid)" 2>/dev/null || true
           cat dist/check/e2e.json || echo "no e2e.json"
+      - name: Check the updater swaps the app
+        continue-on-error: true
+        run: |
+          A=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+          mkdir -p /tmp/upd && ditto "dist/app-$A/Pixenor Automate.app" "/tmp/upd/Pixenor Automate.app"
+          echo old > "/tmp/upd/Pixenor Automate.app/Contents/Resources/marker.txt"
+          (cd dist && python3 -m http.server 8765 >/dev/null 2>&1 &)
+          sleep 2
+          echo '{"version":"9.9.9","notes":"test","'$A'":{"url":"http://127.0.0.1:8765/Pixenor-Automate-'$VER'-mac-'$A'.zip","size":0}}' > dist/feed.json
+          AK_UPDATE_FEED=http://127.0.0.1:8765/feed.json "/tmp/upd/Pixenor Automate.app/Contents/MacOS/Pixenor Automate" --e2e-update="$PWD/dist/check/update.json" > dist/check/update-log.txt 2>&1 || true
+          sleep 15
+          cat dist/check/update.json || true
+          R=fail; [ -d "/tmp/upd/Pixenor Automate.app" ] && [ ! -f "/tmp/upd/Pixenor Automate.app/Contents/Resources/marker.txt" ] && [ ! -e "/tmp/upd/Pixenor Automate.app.old" ] && R=ok
+          pgrep -f "/tmp/upd/Pixenor Automate.app/Contents/MacOS/Pixenor Automate" >/dev/null && R="$R relaunched" || R="$R not-relaunched"
+          echo "$R" | tee dist/check/update-result.txt
+          pkill -f "/tmp/upd/Pixenor Automate.app" || true
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}

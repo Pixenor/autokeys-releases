@@ -588,6 +588,19 @@ func handle(_ j: [String: Any]) {
         let e = CGEvent(mouseEventSource: src, mouseType: c == "down" ? downT : upT, mouseCursorPosition: mouseLocation(), mouseButton: btn)
         e?.setIntegerValueField(.mouseEventClickState, value: 1)
         post(e)
+    case "xbutton":
+        // The mouse Back button (button 4 on a Mac mouse), n quick presses.
+        let p = mouseLocation()
+        for i in 1...max(1, min(3, j["n"] as? Int ?? 1)) {
+            for t in [CGEventType.otherMouseDown, .otherMouseUp] {
+                let e = CGEvent(mouseEventSource: src, mouseType: t, mouseCursorPosition: p, mouseButton: .center)
+                e?.setIntegerValueField(.mouseEventButtonNumber, value: 3)
+                e?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+                post(e)
+                usleep(20000)
+            }
+            usleep(60000)
+        }
     case "scroll":
         let dy = Int32(max(-100, min(100, j["dy"] as? Int ?? 0)))
         let dx = Int32(max(-100, min(100, j["dx"] as? Int ?? 0)))
