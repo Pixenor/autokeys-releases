@@ -1,0 +1,12 @@
+Pixenor Automate for Mac
+
+1. Drag "Pixenor Automate" into the Applications folder.
+2. Open Applications and double-click Pixenor Automate.
+   If macOS says it cannot check the app for malicious software:
+   open System Settings > Privacy & Security, scroll down and click "Open Anyway".
+   (On older macOS: right-click the app, choose Open, then Open.)
+3. AutoKeys asks for keyboard access once: in System Settings > Privacy & Security >
+   Accessibility, turn on Pixenor Automate. Your shortcuts start working right after.
+
+AutoKeys stays in the menu bar (top right) when you close its window.
+On a Mac, "Win" means the Command key (⌘) and "Alt" is Option (⌥).
