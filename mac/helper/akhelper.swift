@@ -259,6 +259,7 @@ func handleSystem(_ ev: CGEvent) -> Bool {
 }
 
 // ---------- the tap ----------
+let debugEvents = ProcessInfo.processInfo.environment["AKHELPER_DEBUG"] != nil
 var tap: CFMachPort?
 var tapLoop: CFRunLoop?
 
@@ -277,6 +278,9 @@ let tapCallback: CGEventTapCallBack = { _, type, ev, _ in
         let code = CGKeyCode(ev.getIntegerValueField(.keyboardEventKeycode))
         if swallowUp.contains(code) { swallowUp.remove(code); swallow = true }
     case .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseUp, .rightMouseUp, .otherMouseUp, .scrollWheel:
+        if debugEvents && (type == .otherMouseDown || type == .otherMouseUp) {
+            emit(["e": "dbg", "type": Int(type.rawValue), "btn": Int(ev.getIntegerValueField(.mouseEventButtonNumber))])
+        }
         swallow = handleMouse(type, ev)
     default:
         if type.rawValue == 14 { swallow = handleSystem(ev) }
