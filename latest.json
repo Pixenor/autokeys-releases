@@ -1,6 +1,6 @@
 {
-  "version": "2.22.2",
-  "notes": "Fix: \"Check for updates\" no longer stops with \"Close AutoKeys and try again\" (the setup window itself was starting inside the install folder). Includes everything in 2.22.0 and 2.22.1.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.22.2/Pixenor-Automate-Setup-v2.22.2.zip",
-  "size": 160217343
+  "version": "2.22.3",
+  "notes": "Phone app: reconnects by itself after the PC sleeps or the internet drops (AutoKeys now checks its phone link every minute and right after waking up, and makes a new one when it stops working). Includes everything in 2.22.2.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.22.3/Pixenor-Automate-Setup-v2.22.3.zip",
+  "size": 160218125
 }
