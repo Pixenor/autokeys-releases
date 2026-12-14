@@ -130,6 +130,8 @@ let NAV_CODES: Set<CGKeyCode> = [123, 124, 125, 126, 115, 119, 116, 121, 53, 117
 
 func handleKeyDown(_ ev: CGEvent) -> Bool {   // true = swallow
     let code = CGKeyCode(ev.getIntegerValueField(.keyboardEventKeycode))
+    // Modifier keys on their own (sent as key events by AutoKeys itself) mean nothing here.
+    if code >= 54 && code <= 63 { return false }
     let flags = ev.flags.intersection(MOD_MASK)
     if recording {
         if code == 101 { emit(["e": "rstop"]); return true }   // F9 stops
@@ -342,7 +344,31 @@ func post(_ ev: CGEvent?) {
     if markEvents { ev.setIntegerValueField(.eventSourceUserData, value: MARK) }
     ev.post(tap: .cghidEventTap)
 }
+// Modifier keys, in the order a person presses them.
+let MOD_KEYS: [(CGEventFlags, CGKeyCode)] = [(.maskControl, 59), (.maskAlternate, 58), (.maskShift, 56), (.maskCommand, 55)]
+// Press (or let go of) the modifier keys themselves, not just flags on the key event. With flags
+// alone macOS kept thinking Cmd was held after a combo, so the next real click became a Cmd-click.
+func modsDown(_ flags: CGEventFlags) {
+    var held = CGEventFlags()
+    for (f, code) in MOD_KEYS where flags.contains(f) {
+        held.insert(f)
+        let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: true)
+        e?.flags = held
+        post(e)
+    }
+}
+func modsUp(_ flags: CGEventFlags) {
+    var held = flags.intersection(MOD_MASK)
+    for (f, code) in MOD_KEYS.reversed() where flags.contains(f) {
+        held.remove(f)
+        let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: false)
+        e?.flags = held
+        post(e)
+    }
+}
 func pressKey(_ code: CGKeyCode, _ flags: CGEventFlags) {
+    let mods = flags.intersection(MOD_MASK)
+    if !mods.isEmpty { modsDown(mods); usleep(2000) }
     let d = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: true)
     d?.flags = flags
     post(d)
@@ -351,6 +377,7 @@ func pressKey(_ code: CGKeyCode, _ flags: CGEventFlags) {
     u?.flags = flags
     post(u)
     usleep(4000)
+    if !mods.isEmpty { modsUp(mods); usleep(2000) }
 }
 func typeText(_ text: String) {
     for ch in text {
@@ -567,14 +594,18 @@ func handle(_ j: [String: Any]) {
         if let code = codeFor(j) { pressKey(code, fl) } else { reply["error"] = "unknown key" }
     case "keydown", "keyup":
         if let code = codeFor(j) {
+            let fl = flagsFrom(j["mods"])
+            if c == "keydown" { modsDown(fl) }
             let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: c == "keydown")
-            e?.flags = flagsFrom(j["mods"])
+            e?.flags = fl
             post(e)
+            if c == "keyup" { modsUp(fl) }
         }
     case "media": sendMedia(j["key"] as? Int ?? 16)
     case "pos":
         let p = mouseLocation()
         reply["x"] = Int(p.x.rounded()); reply["y"] = Int(p.y.rounded())
+        reply["mods"] = Int(CGEventSource.flagsState(.combinedSessionState).intersection(MOD_MASK).rawValue)
     case "click":
         let old = mouseLocation()
         var p = old
