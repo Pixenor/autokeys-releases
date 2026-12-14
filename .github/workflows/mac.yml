@@ -36,9 +36,12 @@ jobs:
           APP="dist/app-arm64/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
           ( ELECTRON_ENABLE_LOGGING=1 "$APP" --selftest="$PWD/dist/check" > dist/check/app-log.txt 2>&1 & echo $! > /tmp/app.pid )
           for i in $(seq 1 75); do [ -f dist/check/selftest.json ] && break; sleep 1; done
+          sleep 6
           screencapture -x dist/check/screen.png || true
-          sleep 2; kill "$(cat /tmp/app.pid)" 2>/dev/null || true
+          kill "$(cat /tmp/app.pid)" 2>/dev/null || true
           cp "$HOME/Library/Application Support/Pixenor AutoKeys/engine-log.txt" dist/check/ 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/*Pixenor* dist/check/ 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/*akhelper* dist/check/ 2>/dev/null || true
           cat dist/check/steps.txt || true
           cat dist/check/selftest.json || echo "no selftest.json"
           tail -50 dist/check/app-log.txt || true
