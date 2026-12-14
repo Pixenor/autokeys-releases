@@ -525,6 +525,8 @@ func setConfig(_ j: [String: Any]) {
 
 func handle(_ j: [String: Any]) {
     let c = j["c"] as? String ?? ""
+    markEvents = !((j["raw"] as? Bool) ?? false)
+    defer { markEvents = true }
     var reply: [String: Any] = ["r": c]
     if let q = j["q"] { reply["q"] = q }
     switch c {
@@ -544,10 +546,7 @@ func handle(_ j: [String: Any]) {
         ensureTap()
     case "layout":
         reloadLayout()
-    case "type":
-        markEvents = !((j["raw"] as? Bool) ?? false)
-        typeText(j["text"] as? String ?? "")
-        markEvents = true
+    case "type": typeText(j["text"] as? String ?? "")
     case "bs":
         let n = min(200, max(0, j["n"] as? Int ?? 0))
         for _ in 0..<n { pressKey(51, []) }
@@ -595,6 +594,12 @@ func handle(_ j: [String: Any]) {
         post(CGEvent(scrollWheelEvent2Source: src, units: .line, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0))
     case "front": reply.merge(axWindowInfo()) { a, _ in a }
     case "closewin": closeFrontWindow()
+    case "focustext":
+        var f: CFTypeRef?
+        if AXUIElementCopyAttributeValue(AXUIElementCreateSystemWide(), kAXFocusedUIElementAttribute as CFString, &f) == .success, let el = f {
+            var v: CFTypeRef?
+            if AXUIElementCopyAttributeValue(el as! AXUIElement, kAXValueAttribute as CFString, &v) == .success, let s = v as? String { reply["text"] = s }
+        }
     case "finder": closeFinderWindows()
     case "quit":
         reply["n"] = quitApps(names: j["names"] as? [String] ?? [], bundles: j["bundles"] as? [String] ?? [],

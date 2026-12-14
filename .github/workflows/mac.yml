@@ -46,6 +46,15 @@ jobs:
           cat dist/check/selftest.json || echo "no selftest.json"
           tail -50 dist/check/app-log.txt || true
           ls -la dist/check
+      - name: Check typing end to end (TextEdit)
+        continue-on-error: true
+        run: |
+          APP="dist/app-arm64/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
+          ( "$APP" --hidden --e2e="$PWD/dist/check" > dist/check/e2e-log.txt 2>&1 & echo $! > /tmp/app2.pid )
+          for i in $(seq 1 75); do [ -f dist/check/e2e.json ] && break; sleep 1; done
+          screencapture -x dist/check/e2e-screen.png || true
+          sleep 2; kill "$(cat /tmp/app2.pid)" 2>/dev/null || true
+          cat dist/check/e2e.json || echo "no e2e.json"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
