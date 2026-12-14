@@ -1,0 +1,6 @@
+{
+  "version": "2.23.0",
+  "notes": "First Mac version of Pixenor Automate.",
+  "arm64": { "url": "https://github.com/Pixenor/autokeys-releases/releases/download/mac-v2.23.0/Pixenor-Automate-2.23.0-mac-arm64.zip", "size": 0 },
+  "x64": { "url": "https://github.com/Pixenor/autokeys-releases/releases/download/mac-v2.23.0/Pixenor-Automate-2.23.0-mac-x64.zip", "size": 0 }
+}

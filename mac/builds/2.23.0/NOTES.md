@@ -1,0 +1,1 @@
+First Mac version of Pixenor Automate (AutoKeys). Same features as Windows: typed words, shortcuts, mouse buttons, Many steps, schedules, screenshots and screen recording, Gmail, saved passwords, Telegram and the phone app. Download the .dmg for your Mac: arm64 = Apple Silicon (M1, M2, M3, M4), x64 = Intel.

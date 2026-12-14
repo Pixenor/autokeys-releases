@@ -1,0 +1,77 @@
+# Builds Pixenor Automate for macOS on a Mac runner, from mac/builds/<version>/app.asar.zip.
+# On main: publishes GitHub release mac-v<version> (Apple Silicon + Intel .dmg and .zip); the app's
+# updater finds it through latest-mac.json. On other branches: a private draft release "Mac preview"
+# with the same files plus the build check results, for testing before merging.
+name: Mac build
+on:
+  push:
+    paths: ['mac/**', '.github/workflows/mac.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Version
+        run: echo "VER=$(tr -d '[:space:]' < mac/VERSION)" >> "$GITHUB_ENV"
+      - name: Build (Apple Silicon)
+        run: bash mac/build.sh "$VER" arm64 dist
+      - name: Build (Intel)
+        run: bash mac/build.sh "$VER" x64 dist
+      - name: Check the helper
+        continue-on-error: true
+        run: |
+          mkdir -p dist/check
+          node mac/ci-test.js "dist/app-arm64/Pixenor Automate.app/Contents/MacOS/akhelper" dist/check/helper.json
+      - name: Check the app opens
+        continue-on-error: true
+        run: |
+          mkdir -p dist/check
+          APP="dist/app-arm64/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
+          ( ELECTRON_ENABLE_LOGGING=1 "$APP" --selftest="$PWD/dist/check" > dist/check/app-log.txt 2>&1 & echo $! > /tmp/app.pid )
+          for i in $(seq 1 75); do [ -f dist/check/selftest.json ] && break; sleep 1; done
+          sleep 6
+          screencapture -x dist/check/screen.png || true
+          kill "$(cat /tmp/app.pid)" 2>/dev/null || true
+          cp "$HOME/Library/Application Support/Pixenor AutoKeys/engine-log.txt" dist/check/ 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/*Pixenor* dist/check/ 2>/dev/null || true
+          cp ~/Library/Logs/DiagnosticReports/*akhelper* dist/check/ 2>/dev/null || true
+          cat dist/check/steps.txt || true
+          cat dist/check/selftest.json || echo "no selftest.json"
+          tail -50 dist/check/app-log.txt || true
+          ls -la dist/check
+      - name: Check typing end to end (TextEdit)
+        continue-on-error: true
+        run: |
+          APP="dist/app-arm64/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
+          ( "$APP" --hidden --e2e="$PWD/dist/check" > dist/check/e2e-log.txt 2>&1 & echo $! > /tmp/app2.pid )
+          for i in $(seq 1 75); do [ -f dist/check/e2e.json ] && break; sleep 1; done
+          screencapture -x dist/check/e2e-screen.png || true
+          sleep 2; kill "$(cat /tmp/app2.pid)" 2>/dev/null || true
+          cat dist/check/e2e.json || echo "no e2e.json"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          FILES="Pixenor-Automate-$VER-mac-arm64.dmg Pixenor-Automate-$VER-mac-x64.dmg Pixenor-Automate-$VER-mac-arm64.zip Pixenor-Automate-$VER-mac-x64.zip"
+          NOTES="Pixenor Automate $VER for Mac"
+          [ -f "../mac/builds/$VER/NOTES.md" ] && NOTES=$(cat "../mac/builds/$VER/NOTES.md")
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if gh release view "mac-v$VER" >/dev/null 2>&1; then echo "mac-v$VER already released"; exit 0; fi
+            gh release create "mac-v$VER" $FILES --title "Pixenor Automate $VER for Mac" --notes "$NOTES" --latest=false --target "$GITHUB_SHA"
+          else
+            # One private draft per branch build: delete the old one, make a new one.
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft and .name == "Mac preview") | .id'); do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"
+            done
+            (cd check && zip -q -r ../check.zip .) || true
+            gh release create "mac-preview-$VER" $FILES check.zip --draft --title "Mac preview" \
+              --notes "Test build of $VER for Mac from ${GITHUB_REF_NAME} (${GITHUB_SHA::7}). Not published." --target "$GITHUB_SHA"
+          fi

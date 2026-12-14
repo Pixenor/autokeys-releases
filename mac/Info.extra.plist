@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>LSMinimumSystemVersion</key>
+  <string>12.0</string>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>AutoKeys uses this to shut down or restart your Mac when you ask from your phone.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>AutoKeys can add your microphone to a screen recording.</string>
+  <key>NSHumanReadableCopyright</key>
+  <string>Pixenor</string>
+</dict>
+</plist>
