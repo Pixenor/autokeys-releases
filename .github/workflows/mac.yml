@@ -11,7 +11,8 @@ permissions:
   contents: write
 jobs:
   mac:
-    runs-on: macos-latest
+    # Intel Mac runner: Apple Silicon runners were often too busy to start (Dec 2026). It builds both.
+    runs-on: macos-15-intel
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -28,12 +29,14 @@ jobs:
         continue-on-error: true
         run: |
           mkdir -p dist/check
-          node mac/ci-test.js "dist/app-arm64/Pixenor Automate.app/Contents/MacOS/akhelper" dist/check/helper.json
+          A=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+          node mac/ci-test.js "dist/app-$A/Pixenor Automate.app/Contents/MacOS/akhelper" dist/check/helper.json
       - name: Check the app opens
         continue-on-error: true
         run: |
           mkdir -p dist/check
-          APP="dist/app-arm64/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
+          A=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+          APP="dist/app-$A/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
           ( ELECTRON_ENABLE_LOGGING=1 "$APP" --selftest="$PWD/dist/check" > dist/check/app-log.txt 2>&1 & echo $! > /tmp/app.pid )
           for i in $(seq 1 75); do [ -f dist/check/selftest.json ] && break; sleep 1; done
           sleep 6
@@ -49,7 +52,8 @@ jobs:
       - name: Check typing end to end (TextEdit)
         continue-on-error: true
         run: |
-          APP="dist/app-arm64/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
+          A=$([ "$(uname -m)" = arm64 ] && echo arm64 || echo x64)
+          APP="dist/app-$A/Pixenor Automate.app/Contents/MacOS/Pixenor Automate"
           ( "$APP" --hidden --e2e="$PWD/dist/check" > dist/check/e2e-log.txt 2>&1 & echo $! > /tmp/app2.pid )
           for i in $(seq 1 75); do [ -f dist/check/e2e.json ] && break; sleep 1; done
           screencapture -x dist/check/e2e-screen.png || true
