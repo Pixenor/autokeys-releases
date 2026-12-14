@@ -1,0 +1,1 @@
+New AutoKeys phone app (Android and iPhone): turn it on in Settings > Phone app and scan the QR code. From your phone you can get any file from the PC, send files to it, watch the screen live, and run AutoKeys, screenshots, recordings, lock or shut down now or later (like "in 5 minutes").

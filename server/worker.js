@@ -1,6 +1,7 @@
 // Pixenor Automate - AI server (Cloudflare Worker, free plan).
 // POST /assistant      : Premium users (Firebase ID token) -> the AI provider the admin picked.
 // GET|POST /admin/ai   : the admin (thepixenor@gmail.com) reads/sets provider, models and keys.
+// /remote/*            : address book for the AutoKeys phone app (see remote() below).
 // Keys are stored in this Worker's KV (binding AK) and never sent back to any app.
 // One file with no npm imports, so it can be pasted into the Cloudflare dashboard editor;
 // that is why the providers are called over plain HTTPS.
@@ -302,12 +303,79 @@ async function adminAi(req, env) {
   return json({ ok: true, ai: aiView(next) });
 }
 
+// ---- Phone app address book ----
+// The PC runs a small web server behind a free Cloudflare quick tunnel whose https address
+// changes on every start. The PC saves its current address here under a random id, and the
+// phone app looks it up. The PC's access key never comes here (except inside a pairing code,
+// for 10 minutes), so knowing an id alone gives no access to the PC.
+const RCORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400' };
+const rjson = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...RCORS } });
+const ID_RE = /^[A-Za-z0-9_-]{16,64}$/;
+async function sha(s) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+// The first PC to use an id owns it (its secret's hash is kept); later writes need the same secret.
+async function ownPc(env, b) {
+  if (!ID_RE.test(String(b.id || '')) || String(b.secret || '').length < 20) return { error: 'Bad id' };
+  const cur = JSON.parse((await env.AK.get('rpc:' + b.id)) || 'null');
+  const h = await sha(String(b.secret));
+  if (cur && cur.h !== h) return { error: 'Not your PC' };
+  return { cur: cur || { h }, h };
+}
+async function remote(req, env, path) {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: RCORS });
+  const url = new URL(req.url);
+  if (path === '/remote/where' && req.method === 'GET') {
+    const id = url.searchParams.get('id') || '';
+    if (!ID_RE.test(id)) return rjson({ ok: false, error: 'Bad id' }, 400);
+    const cur = JSON.parse((await env.AK.get('rpc:' + id)) || 'null');
+    if (!cur) return rjson({ ok: false, error: 'This PC is not connected.' }, 404);
+    return rjson({ ok: true, url: cur.url || '', name: cur.name || '', at: cur.at || 0, off: !!cur.off });
+  }
+  if (req.method !== 'POST') return rjson({ ok: false, error: 'Not found' }, 404);
+  let b;
+  try { b = await req.json(); } catch { return rjson({ ok: false, error: 'Bad request' }, 400); }
+  if (path === '/remote/pc') {
+    // The PC tells its current address (or off: true when the phone app is turned off).
+    const o = await ownPc(env, b);
+    if (o.error) return rjson({ ok: false, error: o.error }, 403);
+    const u = String(b.url || '');
+    if (u && !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(u)) return rjson({ ok: false, error: 'Bad url' }, 400);
+    const next = { h: o.h, url: b.off ? '' : u, name: String(b.name || '').slice(0, 60), at: Date.now(), off: !!b.off };
+    await env.AK.put('rpc:' + b.id, JSON.stringify(next), { expirationTtl: 60 * 86400 });
+    return rjson({ ok: true });
+  }
+  if (path === '/remote/code') {
+    // A short pairing code that the phone can type instead of scanning the QR code.
+    const o = await ownPc(env, b);
+    if (o.error) return rjson({ ok: false, error: o.error }, 403);
+    const pair = String(b.pair || '');
+    if (!/^[A-Za-z0-9_.-]{20,200}$/.test(pair)) return rjson({ ok: false, error: 'Bad pair' }, 400);
+    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const rnd = crypto.getRandomValues(new Uint8Array(8));
+    const code = [...rnd].map((x) => abc[x % abc.length]).join('');
+    await env.AK.put('rcode:' + code, pair, { expirationTtl: 600 });
+    return rjson({ ok: true, code, minutes: 10 });
+  }
+  if (path === '/remote/claim') {
+    const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length !== 8) return rjson({ ok: false, error: 'The code has 8 letters and numbers.' }, 400);
+    const pair = await env.AK.get('rcode:' + code);
+    if (!pair) return rjson({ ok: false, error: 'Wrong or expired code. Make a new one in AutoKeys on the PC.' }, 404);
+    await env.AK.delete('rcode:' + code);
+    return rjson({ ok: true, pair });
+  }
+  return rjson({ ok: false, error: 'Not found' }, 404);
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, name: 'Pixenor Automate AI' });
     // Country of this request (Cloudflare adds it). Used only for the admin PC list; no IP is stored.
     if (url.pathname === '/ping') return json({ ok: true, country: (req.cf && req.cf.country) || '' });
+    if (url.pathname.startsWith('/remote/')) return remote(req, env, url.pathname);
     let user;
     try { user = await verifyToken(String(req.headers.get('Authorization') || '').replace(/^Bearer /, '')); } catch { return json({ ok: false, error: 'Sign in again.' }, 401); }
     if (url.pathname === '/assistant' && req.method === 'POST') return assistant(req, env, user);
