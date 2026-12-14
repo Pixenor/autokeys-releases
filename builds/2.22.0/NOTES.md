@@ -1,0 +1,1 @@
+Settings > Connect: Telegram, Gmail and your phone are one tap each. Open app, Date / time and Quick action are inside the Action tile. Admin panel: Team (add admins and editors), more PC details. Phone app: Remote tab (touchpad mouse, play/pause, volume, video keys, typing), the Assistant on your phone, open any app, folder or link on the PC, and one-tap tasks now or later.

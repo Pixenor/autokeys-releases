@@ -103,7 +103,26 @@ async function verifyToken(token) {
     || !(claims.exp > now) || !(claims.iat <= now + 300) || !claims.sub) throw new Error('bad token');
   return { uid: claims.sub, email: claims.email || '', verified: claims.email_verified === true, token };
 }
-const isAdmin = (u) => u.email === ADMIN_EMAIL && u.verified;
+const isOwner = (u) => String(u.email).toLowerCase() === ADMIN_EMAIL && u.verified;
+// Admin > Team: config/roles { admins: [emails], editors: [emails] }, read with the user's own token.
+// The main admin is fixed here, so it can never be removed.
+async function roleOf(u) {
+  if (!u.verified || !u.email) return '';
+  if (isOwner(u)) return 'owner';
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents/config/roles`,
+      { headers: { Authorization: 'Bearer ' + u.token } });
+    if (!r.ok) return '';
+    const f = (await r.json()).fields || {};
+    const list = (k) => ((f[k] && f[k].arrayValue && f[k].arrayValue.values) || []).map((v) => String(v.stringValue || '').toLowerCase());
+    const e = String(u.email).toLowerCase();
+    if (list('admins').includes(e)) return 'admin';
+    if (list('editors').includes(e)) return 'editor';
+  } catch { /* no team list */ }
+  return '';
+}
+const isAdmin = async (u) => ['owner', 'admin'].includes(await roleOf(u));
+const isStaff = async (u) => !!(await roleOf(u));
 
 // Admin > App can turn Premium off, or Admin > Features can make the Assistant free: then everyone
 // may use it (config/app is public).
@@ -251,7 +270,7 @@ function aiView(ai) {
 }
 
 async function assistant(req, env, user) {
-  if (!isAdmin(user) && !(await isPremium(user))) return json({ ok: false, error: 'notpremium' }, 402);
+  if (!(await isStaff(user)) && !(await isPremium(user))) return json({ ok: false, error: 'notpremium' }, 402);
   if (!(await takeQuota(env, user.uid))) return json({ ok: false, error: 'limit' }, 429);
   const body = await req.json().catch(() => ({}));
   const messages = cleanHistory(body.history);
@@ -380,7 +399,7 @@ export default {
     try { user = await verifyToken(String(req.headers.get('Authorization') || '').replace(/^Bearer /, '')); } catch { return json({ ok: false, error: 'Sign in again.' }, 401); }
     if (url.pathname === '/assistant' && req.method === 'POST') return assistant(req, env, user);
     if (url.pathname === '/admin/ai') {
-      if (!isAdmin(user)) return json({ ok: false, error: 'Admin only.' }, 403);
+      if (!(await isAdmin(user))) return json({ ok: false, error: 'Admin only.' }, 403);
       return adminAi(req, env);
     }
     return json({ ok: false, error: 'Not found' }, 404);
