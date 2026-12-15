@@ -1,0 +1,1 @@
+Phone app stays connected: the phone link no longer changes by itself (the 2.22.3 check wrongly replaced working links), so you do not need to scan the QR code again. New option in Settings > Connect > Phone: "Keep this PC awake while plugged in" (on by default) so the phone can always reach the PC; the screen still turns off and locks. Includes everything in 2.22.3.
