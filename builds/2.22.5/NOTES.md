@@ -1,0 +1,1 @@
+New: press Alt + A anywhere for the Assistant bar. Type or say what you want (like "open YouTube") and AutoKeys does it right away, even when the AutoKeys window is closed. Ask for a shortcut or a time and it is added as an AutoKey. Drop files on the bar too. Includes everything in 2.22.4.
