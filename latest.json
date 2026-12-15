@@ -1,6 +1,6 @@
 {
   "version": "2.22.5",
-  "notes": "New: press Alt + A anywhere for the Assistant bar. Type or say what you want (like \"open YouTube\") and AutoKeys does it right away, even when the AutoKeys window is closed. Ask for a shortcut or a time and it is added as an AutoKey. Drop files on the bar too. Includes everything in 2.22.4.",
+  "notes": "New: press Alt + A anywhere for the Assistant bar. Type or say what you want (like \"open YouTube\") and AutoKeys does it right away, even when the AutoKeys window is closed. Ask for a shortcut or a time and it is added as an AutoKey. Drop files on the bar too. New AutoKeys logo, and the app opens straight into its current look (no old screen or old logo while it loads). Includes everything in 2.22.4.",
   "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.22.5/Pixenor-Automate-Setup-v2.22.5.zip",
-  "size": 160224669
+  "size": 160502387
 }
