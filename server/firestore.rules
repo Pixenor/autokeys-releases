@@ -67,8 +67,18 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow create, update: if id.matches('^[a-f0-9]{32}$') && request.resource.data.keys().hasOnly([
         'version', 'os', 'lastSeen', 'firstSeen', 'country', 'uid', 'email',
-        'phoneOn', 'telegramOn', 'gmailOn', 'keys']);
+        'phoneOn', 'telegramOn', 'gmailOn', 'keys'])
+        // A PC can only name the account that is signed in on it.
+        && (request.resource.data.get('uid', '') == ''
+          || (signedIn() && request.resource.data.uid == request.auth.uid
+            && request.resource.data.email == request.auth.token.email));
       allow delete: if isAdmin();
+    }
+
+    // Assistant usage counters, written by the server only.
+    match /usage/{doc} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     // ---- Team shortcuts (2.24.0): any user can make a team for their office ----
