@@ -1,6 +1,6 @@
 {
-  "version": "2.25.0",
-  "notes": "New: type a product code with three dots anywhere, like 1018..., and a card pops up next to it with the latest prices, stock, notes and links (photos & videos folder, online shop link). Open a link, paste the prices or copy everything. The team price list is now a Products list: add Stock, Photos & videos and Online shop link columns, or any column as Price, Text or Link. A team shortcut saved without a trigger pops up the same way: type its name with three dots to paste it. Includes everything in 2.24.0.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.25.0/Pixenor-Automate-Setup-v2.25.0.zip",
-  "size": 160533702
+  "version": "2.26.0",
+  "notes": "Team: Add shortcut now opens its own simple editor right on the Team page (name, group, what people type, then paste text, open links or folders, or show a product card), so you don't land on your own AutoKeys page. Every product is a shortcut: type its code with three dots (1018...) to open its card, and in Products you can turn on \"Code + Enter opens the card too\". New action \"Product card\": open a product's card with any word or keys, in your own AutoKeys or as a team shortcut. Includes everything in 2.25.0.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.26.0/Pixenor-Automate-Setup-v2.26.0.zip",
+  "size": 160537304
 }
