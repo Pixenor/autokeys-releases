@@ -1,5 +1,5 @@
 rules_version = '2';
-// Firestore rules for AutoKeys (project pixenor-autokeys), from version 2.22.0.
+// Firestore rules for AutoKeys (project pixenor-autokeys), from version 2.24.0 (2.22.0 + team shortcuts).
 // Paste into Firebase console > Firestore Database > Rules, then Publish.
 //
 // Team (Admin panel > Team): config/roles = { admins: [emails], editors: [emails] }.
@@ -69,6 +69,59 @@ service cloud.firestore {
         'version', 'os', 'lastSeen', 'firstSeen', 'country', 'uid', 'email',
         'phoneOn', 'telegramOn', 'gmailOn', 'keys']);
       allow delete: if isAdmin();
+    }
+
+    // ---- Team shortcuts (2.24.0): any user can make a team for their office ----
+    // teams/{id}: name, owner, admins[], members[] (lower-case emails), shortcuts/groups/prices (JSON).
+    // Members read it; the owner and team admins change it; the owner can never be removed.
+    match /teams/{tid} {
+      function isTeamAdmin() {
+        return email() != '' && (email() == resource.data.owner || email() in resource.data.admins);
+      }
+      function keepsOwner() {
+        return request.resource.data.owner == resource.data.owner
+          || (email() == resource.data.owner && request.resource.data.owner in resource.data.members);
+      }
+      function sane() {
+        return request.resource.data.members is list && request.resource.data.admins is list
+          && request.resource.data.members.size() <= 300
+          && request.resource.data.owner in request.resource.data.members
+          && request.resource.data.owner in request.resource.data.admins;
+      }
+      // Someone leaving: only their own email goes, nothing else changes.
+      function leaving() {
+        return email() != '' && email() != resource.data.owner && email() in resource.data.members
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'admins', 'updatedAt'])
+          && request.resource.data.members.toSet() == resource.data.members.toSet().difference([email()].toSet())
+          && request.resource.data.admins.toSet() == resource.data.admins.toSet().difference([email()].toSet());
+      }
+      allow get: if email() != '' && email() in resource.data.members;
+      allow list: if false;
+      allow create: if email() != '' && request.resource.data.owner == email() && sane();
+      allow update: if (isTeamAdmin() && keepsOwner() && sane()) || leaving();
+      allow delete: if email() != '' && email() == resource.data.owner;
+
+      // A member's shortcut waiting for a team admin's OK.
+      match /suggest/{sid} {
+        function team() { return get(/databases/$(database)/documents/teams/$(tid)).data; }
+        function teamAdmin() { return email() != '' && (email() == team().owner || email() in team().admins); }
+        allow create: if email() != '' && email() in team().members && request.resource.data.by == email();
+        allow read: if teamAdmin() || (email() != '' && resource.data.by == email());
+        allow delete: if teamAdmin() || (email() != '' && resource.data.by == email());
+      }
+    }
+
+    // "You are in this team": how a member's app finds its teams. Team admins write it
+    // for people in their team; each person reads (and can drop) only their own.
+    match /teamIdx/{em}/teams/{tid} {
+      function team() { return get(/databases/$(database)/documents/teams/$(tid)).data; }
+      function teamAdmin() {
+        return email() != '' && exists(/databases/$(database)/documents/teams/$(tid))
+          && (email() == team().owner || email() in team().admins);
+      }
+      allow read: if email() != '' && email() == em;
+      allow create, update: if teamAdmin() && em in team().members;
+      allow delete: if (email() != '' && email() == em) || teamAdmin();
     }
   }
 }
