@@ -130,6 +130,8 @@ let NAV_CODES: Set<CGKeyCode> = [123, 124, 125, 126, 115, 119, 116, 121, 53, 117
 
 func handleKeyDown(_ ev: CGEvent) -> Bool {   // true = swallow
     let code = CGKeyCode(ev.getIntegerValueField(.keyboardEventKeycode))
+    // Modifier keys on their own (sent as key events by AutoKeys itself) mean nothing here.
+    if code >= 54 && code <= 63 { return false }
     let flags = ev.flags.intersection(MOD_MASK)
     if recording {
         if code == 101 { emit(["e": "rstop"]); return true }   // F9 stops
@@ -259,6 +261,7 @@ func handleSystem(_ ev: CGEvent) -> Bool {
 }
 
 // ---------- the tap ----------
+let debugEvents = ProcessInfo.processInfo.environment["AKHELPER_DEBUG"] != nil
 var tap: CFMachPort?
 var tapLoop: CFRunLoop?
 
@@ -277,6 +280,9 @@ let tapCallback: CGEventTapCallBack = { _, type, ev, _ in
         let code = CGKeyCode(ev.getIntegerValueField(.keyboardEventKeycode))
         if swallowUp.contains(code) { swallowUp.remove(code); swallow = true }
     case .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseUp, .rightMouseUp, .otherMouseUp, .scrollWheel:
+        if debugEvents && (type == .otherMouseDown || type == .otherMouseUp) {
+            emit(["e": "dbg", "type": Int(type.rawValue), "btn": Int(ev.getIntegerValueField(.mouseEventButtonNumber)), "flags": Int(ev.flags.intersection(MOD_MASK).rawValue)])
+        }
         swallow = handleMouse(type, ev)
     default:
         if type.rawValue == 14 { swallow = handleSystem(ev) }
@@ -338,7 +344,31 @@ func post(_ ev: CGEvent?) {
     if markEvents { ev.setIntegerValueField(.eventSourceUserData, value: MARK) }
     ev.post(tap: .cghidEventTap)
 }
+// Modifier keys, in the order a person presses them.
+let MOD_KEYS: [(CGEventFlags, CGKeyCode)] = [(.maskControl, 59), (.maskAlternate, 58), (.maskShift, 56), (.maskCommand, 55)]
+// Press (or let go of) the modifier keys themselves, not just flags on the key event. With flags
+// alone macOS kept thinking Cmd was held after a combo, so the next real click became a Cmd-click.
+func modsDown(_ flags: CGEventFlags) {
+    var held = CGEventFlags()
+    for (f, code) in MOD_KEYS where flags.contains(f) {
+        held.insert(f)
+        let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: true)
+        e?.flags = held
+        post(e)
+    }
+}
+func modsUp(_ flags: CGEventFlags) {
+    var held = flags.intersection(MOD_MASK)
+    for (f, code) in MOD_KEYS.reversed() where flags.contains(f) {
+        held.remove(f)
+        let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: false)
+        e?.flags = held
+        post(e)
+    }
+}
 func pressKey(_ code: CGKeyCode, _ flags: CGEventFlags) {
+    let mods = flags.intersection(MOD_MASK)
+    if !mods.isEmpty { modsDown(mods); usleep(2000) }
     let d = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: true)
     d?.flags = flags
     post(d)
@@ -347,6 +377,7 @@ func pressKey(_ code: CGKeyCode, _ flags: CGEventFlags) {
     u?.flags = flags
     post(u)
     usleep(4000)
+    if !mods.isEmpty { modsUp(mods); usleep(2000) }
 }
 func typeText(_ text: String) {
     for ch in text {
@@ -376,6 +407,14 @@ func sendMedia(_ key: Int) {
     }
 }
 
+// Mouse events made from our private source would carry the modifier flags of the last
+// key combo we sent (a click after Cmd + End became a Cmd-click). Give them only the
+// modifiers the user really holds.
+func mouseEv(_ type: CGEventType, _ p: CGPoint, _ btn: CGMouseButton) -> CGEvent? {
+    let e = CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: p, mouseButton: btn)
+    e?.flags = CGEventSource.flagsState(.combinedSessionState).intersection(MOD_MASK)
+    return e
+}
 func mouseLocation() -> CGPoint { return CGEvent(source: nil)?.location ?? .zero }
 func screensUnion() -> CGRect {
     var count: UInt32 = 0
@@ -397,17 +436,17 @@ func moveTo(_ p: CGPoint) {
     var btn = CGMouseButton.left
     if held.contains("l") { type = .leftMouseDragged } else if held.contains("r") { type = .rightMouseDragged; btn = .right }
     else if held.contains("m") { type = .otherMouseDragged; btn = .center }
-    post(CGEvent(mouseEventSource: src, mouseType: type, mouseCursorPosition: p, mouseButton: btn))
+    post(mouseEv(type, p, btn))
 }
 func click(at p: CGPoint, _ b: String, _ n: Int) {
     let (btn, downT, upT, _) = buttonInfo(b)
     for i in 1...max(1, n) {
-        let d = CGEvent(mouseEventSource: src, mouseType: downT, mouseCursorPosition: p, mouseButton: btn)
+        let d = mouseEv(downT, p, btn)
         d?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
         d?.flags = []
         post(d)
         usleep(15000)
-        let u = CGEvent(mouseEventSource: src, mouseType: upT, mouseCursorPosition: p, mouseButton: btn)
+        let u = mouseEv(upT, p, btn)
         u?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
         u?.flags = []
         post(u)
@@ -555,14 +594,18 @@ func handle(_ j: [String: Any]) {
         if let code = codeFor(j) { pressKey(code, fl) } else { reply["error"] = "unknown key" }
     case "keydown", "keyup":
         if let code = codeFor(j) {
+            let fl = flagsFrom(j["mods"])
+            if c == "keydown" { modsDown(fl) }
             let e = CGEvent(keyboardEventSource: src, virtualKey: code, keyDown: c == "keydown")
-            e?.flags = flagsFrom(j["mods"])
+            e?.flags = fl
             post(e)
+            if c == "keyup" { modsUp(fl) }
         }
     case "media": sendMedia(j["key"] as? Int ?? 16)
     case "pos":
         let p = mouseLocation()
         reply["x"] = Int(p.x.rounded()); reply["y"] = Int(p.y.rounded())
+        reply["mods"] = Int(CGEventSource.flagsState(.combinedSessionState).intersection(MOD_MASK).rawValue)
     case "click":
         let old = mouseLocation()
         var p = old
@@ -585,13 +628,27 @@ func handle(_ j: [String: Any]) {
         let (btn, downT, upT, _) = buttonInfo(b)
         let key = String(b.prefix(1))
         if c == "down" { held.insert(key) } else { held.remove(key) }
-        let e = CGEvent(mouseEventSource: src, mouseType: c == "down" ? downT : upT, mouseCursorPosition: mouseLocation(), mouseButton: btn)
+        let e = mouseEv(c == "down" ? downT : upT, mouseLocation(), btn)
         e?.setIntegerValueField(.mouseEventClickState, value: 1)
         post(e)
+    case "xbutton":
+        // The mouse Back button (button 4 on a Mac mouse), n quick presses.
+        let p = mouseLocation()
+        for i in 1...max(1, min(3, j["n"] as? Int ?? 1)) {
+            for t in [CGEventType.otherMouseDown, .otherMouseUp] {
+                let e = mouseEv(t, p, CGMouseButton(rawValue: 3) ?? .center)
+                e?.setIntegerValueField(.mouseEventClickState, value: Int64(i))
+                post(e)
+                usleep(20000)
+            }
+            usleep(60000)
+        }
     case "scroll":
         let dy = Int32(max(-100, min(100, j["dy"] as? Int ?? 0)))
         let dx = Int32(max(-100, min(100, j["dx"] as? Int ?? 0)))
-        post(CGEvent(scrollWheelEvent2Source: src, units: .line, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0))
+        let e = CGEvent(scrollWheelEvent2Source: src, units: .line, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0)
+        e?.flags = CGEventSource.flagsState(.combinedSessionState).intersection(MOD_MASK)
+        post(e)
     case "front": reply.merge(axWindowInfo()) { a, _ in a }
     case "closewin": closeFrontWindow()
     case "focustext":

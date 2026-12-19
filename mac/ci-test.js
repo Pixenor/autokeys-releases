@@ -11,7 +11,7 @@ const result = { steps: [] };
 const log = (s) => { result.steps.push(s); console.log(s); };
 
 function start(name) {
-  const p = spawn(exe, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const p = spawn(exe, [], { stdio: ['pipe', 'pipe', 'pipe'], env: { ...process.env, AKHELPER_DEBUG: '1' } });
   const events = [];
   let buf = '';
   p.stdout.on('data', (d) => {
@@ -60,6 +60,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const hs = a.events.find((e) => e.e === 'hs');
     log('hotstring event: ' + JSON.stringify(hs));
     result.hotstring = !!(hs && hs.id === 's1' && hs.n === 7);
+    // Mouse buttons: middle, and Back (button 3) once.
+    await a.call('config', { mouse: [{ id: 'm1', btn: 'middle', mods: [], swallow: true }, { id: 'x1', btn: 'x1', mods: [], swallow: true }] });
+    await b.call('click', { btn: 'middle', n: 1, raw: true });
+    const xr = await b.call('xbutton', { n: 1, raw: true });
+    log('xbutton reply: ' + JSON.stringify(xr));
+    await sleep(800);
+    log('mouse events: ' + JSON.stringify(a.events.filter((e) => e.e === 'mb' || e.e === 'dbg')));
+    result.backButton = a.events.some((e) => e.e === 'mb' && e.id === 'x1');
     b.p.kill();
   } else {
     log('no event tap here (Accessibility not allowed for this runner), skipping the typing check');
