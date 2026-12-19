@@ -1,0 +1,1 @@
+Phone app: hear the PC. On the Live PC screen, tap the speaker in the corner to turn the PC sound on or off. AutoKeys records only what the PC plays, and only while the phone listens. Includes everything in 2.27.0.
