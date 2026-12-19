@@ -1,6 +1,6 @@
 {
-  "version": "2.26.1",
-  "notes": "Fixed: typing a product code with three dots (like 1018...) typed AK_Product(\"1018\") instead of opening the product card. The card is new too: the product photo, stock and note, the four prices side by side, pictures from its photos folder, and buttons to open or paste the shop link, email and photos (Paste photos attaches the pictures in chat apps). Products get new Photo and Email columns. Includes everything in 2.26.0.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.26.1/Pixenor-Automate-Setup-v2.26.1.zip",
-  "size": 160539863
+  "version": "2.27.0",
+  "notes": "Products: every product now has its own Edit button, and \"+ Add product\" opens a simple form with a big photo, the prices, details and links in clear sections (no need to edit the whole list). Choose a product photo from your PC or paste a photo link (Google Drive links work too) and see it right away. A product named like 1080.... no longer keeps the dots, so 1080... opens it. Includes everything in 2.26.1.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v2.27.0/Pixenor-Automate-Setup-v2.27.0.zip",
+  "size": 160543135
 }
