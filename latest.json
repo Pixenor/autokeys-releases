@@ -1,6 +1,6 @@
 {
   "version": "3.0.0",
-  "notes": "AutoKeys 3.0: faster and lighter. Opening the app no longer restarts your shortcuts or starts extra background copies, and the download is smaller. The Alt + A Assistant bar is removed (the Assistant is still in the app). Team: a simpler People tab where you set each person's role and manager. Managers get a Team PCs tab with each person's live screen (view only) and when their PC was on and in use each day; people with a manager are told so in AutoKeys and see a red bar while the manager watches.",
+  "notes": "AutoKeys 3.0: faster and lighter. Opening the app no longer restarts your shortcuts or starts extra background copies, and the download is smaller. The Alt + A Assistant bar is removed (the Assistant is still in the app). Team: a simpler People tab where you set each person's role and manager. Managers get a Team PCs tab with each person's live screen, which they can also control with their own mouse and keyboard, and when their PC was on and in use each day; people with a manager are told so in AutoKeys and see a red bar (with a Stop button) while the manager watches or controls.",
   "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v3.0.0/Pixenor-Automate-Setup-v3.0.0.zip",
-  "size": 148452501
+  "size": 148454866
 }
