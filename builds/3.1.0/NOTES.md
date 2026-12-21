@@ -1,0 +1,1 @@
+AutoKeys 3.1: use the Windows sign-in screen from the phone app. Turn on "Use the Windows sign-in screen from the phone" in Settings > Connect > Phone (Windows asks for administrator permission once). Then a locked PC shows its sign-in screen on the phone instead of going black, and you can type your password and answer admin prompts from the phone.
