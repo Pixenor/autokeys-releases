@@ -1,5 +1,5 @@
 rules_version = '2';
-// Firestore rules for AutoKeys (project pixenor-autokeys), from version 2.24.0 (2.22.0 + team shortcuts).
+// Firestore rules for AutoKeys (project pixenor-autokeys), from version 3.0.0 (2.24.0 team shortcuts + 3.0.0 team managers).
 // Paste into Firebase console > Firestore Database > Rules, then Publish.
 //
 // Team (Admin panel > Team): config/roles = { admins: [emails], editors: [emails] }.
@@ -118,6 +118,23 @@ service cloud.firestore {
         allow create: if email() != '' && email() in team().members && request.resource.data.by == email();
         allow read: if teamAdmin() || (email() != '' && resource.data.by == email());
         allow delete: if teamAdmin() || (email() != '' && resource.data.by == email());
+      }
+
+      // Team PCs (3.0.0): a person's PC (online, live view link) and its on/off times per day.
+      // Only that person writes it; only that person and their manager (team field mgr:
+      // { employee email: manager email }) can read it. The person's AutoKeys tells them so.
+      match /pcs/{em} {
+        function team() { return get(/databases/$(database)/documents/teams/$(tid)).data; }
+        function canSee() {
+          return email() != '' && (email() == em || team().get('mgr', {}).get(em, '') == email());
+        }
+        function isSelf() { return email() != '' && email() == em && em in team().members; }
+        allow read: if canSee();
+        allow write: if isSelf();
+        match /days/{day} {
+          allow read: if canSee();
+          allow write: if isSelf() && day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+        }
       }
     }
 
