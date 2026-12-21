@@ -1,0 +1,1 @@
+AutoKeys 3.0.1: the phone app now works with a real mouse and keyboard. Open it on another computer and your mouse moves this PC's pointer exactly where you point on the live screen; click, right click, drag, scroll, and click the live screen then type.
