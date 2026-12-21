@@ -1,6 +1,6 @@
 {
-  "version": "3.0.1",
-  "notes": "AutoKeys 3.0.1: the phone app now works with a real mouse and keyboard. Open it on another computer and your mouse moves this PC's pointer exactly where you point on the live screen; click, right click, drag, scroll, and click the live screen then type.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v3.0.1/Pixenor-Automate-Setup-v3.0.1.zip",
-  "size": 148455963
+  "version": "3.1.0",
+  "notes": "AutoKeys 3.1: use the Windows sign-in screen from the phone app. Turn on \"Use the Windows sign-in screen from the phone\" in Settings > Connect > Phone (Windows asks for administrator permission once). Then a locked PC shows its sign-in screen on the phone instead of going black, and you can type your password and answer admin prompts from the phone.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v3.1.0/Pixenor-Automate-Setup-v3.1.0.zip",
+  "size": 148466191
 }
