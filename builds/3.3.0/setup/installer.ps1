@@ -6,7 +6,7 @@ $AppName = 'AutoKeys'
 $created = $false
 $script:setupMutex = New-Object System.Threading.Mutex($true, 'Local\PixenorAutoKeysSetup', [ref]$created)
 if (-not $created) { exit }
-$Version = '3.1.0'
+$Version = '3.3.0'
 $here    = Split-Path -Parent $MyInvocation.MyCommand.Path
 $dest    = Join-Path $env:LOCALAPPDATA 'Programs\Pixenor AutoKeys'
 $logo    = Join-Path $here 'logo.png'
