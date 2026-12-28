@@ -1,0 +1,1 @@
+AutoKeys 3.2.0: a new design, Keyboard. White keys on blue with your AutoKeys on the home page, in light and dark. Your AutoKeys and settings stay as they are.
