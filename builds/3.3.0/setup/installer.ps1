@@ -1,7 +1,13 @@
 # AutoKeys setup window (WPF, runs on any Windows 10/11 PowerShell).
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.IO.Compression.FileSystem
 
-$AppName = 'AutoKeys'
+# The name that the admin picked; the app saves it (src/picks.js).
+$AppName = 'Pixenor AutoKeys'
+try {
+  $picked = (Get-Content (Join-Path $env:APPDATA 'Pixenor AutoKeys\app-picks.json') -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json).name
+  if ($picked -match '^[\p{L}\p{N}][\p{L}\p{M}\p{N}\u200c\u200d .&()+!-]{0,29}$') { $AppName = $picked.Trim() }
+} catch { }
+$AppNameXml = [Security.SecurityElement]::Escape($AppName)
 # Only one setup window at a time.
 $created = $false
 $script:setupMutex = New-Object System.Threading.Mutex($true, 'Local\PixenorAutoKeysSetup', [ref]$created)
@@ -17,7 +23,7 @@ try { Set-Location -LiteralPath $env:TEMP; [Environment]::CurrentDirectory = $en
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="AutoKeys Setup" Width="560" Height="440"
+        Title="$AppNameXml Setup" Width="560" Height="440"
         WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
         FontFamily="Segoe UI Variable Display, Segoe UI" TextOptions.TextFormattingMode="Display">
@@ -92,7 +98,7 @@ try { Set-Location -LiteralPath $env:TEMP; [Environment]::CurrentDirectory = $en
         <Grid Margin="16,0,7,0">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Image x:Name="SmallLogo" Width="18" Height="18" Margin="0,0,10,0"/>
-            <TextBlock Text="AutoKeys Setup" FontSize="13" Foreground="#323232" VerticalAlignment="Center"/>
+            <TextBlock Text="$AppNameXml Setup" FontSize="13" Foreground="#323232" VerticalAlignment="Center"/>
           </StackPanel>
           <Button x:Name="BtnX" Style="{StaticResource Close}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
         </Grid>
@@ -114,7 +120,7 @@ try { Set-Location -LiteralPath $env:TEMP; [Environment]::CurrentDirectory = $en
               <Path Data="M0,5 L4,9 L12,0" Stroke="White" StrokeThickness="2.2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
-          <TextBlock x:Name="Heading" Text="AutoKeys" FontSize="24" FontWeight="SemiBold" Foreground="#1B1B1B"
+          <TextBlock x:Name="Heading" Text="$AppNameXml" FontSize="24" FontWeight="SemiBold" Foreground="#1B1B1B"
                      HorizontalAlignment="Center" Margin="0,18,0,4"/>
           <TextBlock x:Name="Sub" Text="Type less. Do more. Text shortcuts and hotkeys for Windows."
                      FontSize="13" Foreground="#777777" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"/>
@@ -161,7 +167,7 @@ try { Set-Location -LiteralPath $env:TEMP; [Environment]::CurrentDirectory = $en
               <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="2*"/>
             </Grid.ColumnDefinitions>
             <Button x:Name="BtnClose" Grid.Column="0" Style="{StaticResource Ghost}" Height="44" Content="Close"/>
-            <Button x:Name="BtnLaunch" Grid.Column="2" Style="{StaticResource Primary}" Height="44" Content="Open AutoKeys"/>
+            <Button x:Name="BtnLaunch" Grid.Column="2" Style="{StaticResource Primary}" Height="44" Content="Open $AppNameXml"/>
           </Grid>
         </Grid>
       </Grid>
@@ -193,7 +199,7 @@ $ui.BtnLaunch.Add_Click({
 $sync = [hashtable]::Synchronized(@{ Pct = 0; Status = 'Preparing...'; Done = $false; Error = $null; Busy = $false })
 
 $worker = {
-  param($sync, $here, $dest, $desktop, $version)
+  param($sync, $here, $dest, $desktop, $version, $appName)
   try {
     $sync.Status = 'Closing running copies...'
     Get-Process 'Pixenor AutoKeys', 'Pixenor Automate' -ErrorAction SilentlyContinue | Stop-Process -Force
@@ -244,7 +250,7 @@ $worker = {
     # Files can stay locked for a moment after an app closes: retry a few times.
     for ($t = 0; (Test-Path $dest) -and $t -lt 10; $t++) {
       try { Remove-Item $dest -Recurse -Force -ErrorAction Stop }
-      catch { if ($t -eq 9) { throw "Close AutoKeys and try again. ($($_.Exception.Message))" }; & $stopHelpers; Start-Sleep -Milliseconds 700 }
+      catch { if ($t -eq 9) { throw "Close $appName and try again. ($($_.Exception.Message))" }; & $stopHelpers; Start-Sleep -Milliseconds 700 }
     }
     New-Item -ItemType Directory -Path $dest -Force | Out-Null
     $archive = [IO.Compression.ZipFile]::OpenRead($zip)
@@ -259,7 +265,7 @@ $worker = {
       if (-not (Test-Path $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
       [IO.Compression.ZipFileExtensions]::ExtractToFile($e, $target, $true)
       $sync.Pct = 25 + [int](68 * $i / $entries.Count)
-      $sync.Status = 'Installing AutoKeys...'
+      $sync.Status = "Installing $appName..."
     }
     } finally {
       $archive.Dispose()
@@ -276,16 +282,19 @@ $worker = {
     $shell = New-Object -ComObject WScript.Shell
     $places = @([Environment]::GetFolderPath('Programs'))
     if ($desktop) { $places += [Environment]::GetFolderPath('Desktop') }
-    # The app used to be called Pixenor AutoKeys / Pixenor Automate: remove old shortcuts.
+    # The app had other names before: remove old shortcuts.
     foreach ($old in @([Environment]::GetFolderPath('Programs'), [Environment]::GetFolderPath('Desktop'))) {
       Remove-Item (Join-Path $old 'Pixenor AutoKeys.lnk') -Force -ErrorAction SilentlyContinue
       Remove-Item (Join-Path $old 'Pixenor Automate.lnk') -Force -ErrorAction SilentlyContinue
+      Remove-Item (Join-Path $old 'AutoKeys.lnk') -Force -ErrorAction SilentlyContinue
     }
     foreach ($dir in $places) {
       $lnk = $shell.CreateShortcut((Join-Path $dir 'AutoKeys.lnk'))
       $lnk.TargetPath = $exe; $lnk.WorkingDirectory = $dest; $lnk.IconLocation = "$exe,0"
       $lnk.Description = 'Text shortcuts and hotkeys for Windows'
       $lnk.Save()
+      # Windows can't save a shortcut under a name in another script (Bangla), so it gets its name afterwards.
+      if ($appName -ne 'AutoKeys') { Move-Item (Join-Path $dir 'AutoKeys.lnk') (Join-Path $dir "$appName.lnk") -Force }
     }
 
     $run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
@@ -310,7 +319,7 @@ $worker = {
     New-Item $key -Force | Out-Null
     $size = [int]((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
     $uninst = "wscript.exe `"$dest\uninstall.vbs`""
-    $vals = @{ DisplayName = 'AutoKeys'; DisplayVersion = $version; Publisher = 'Pixenor';
+    $vals = @{ DisplayName = $appName; DisplayVersion = $version; Publisher = 'Pixenor';
                DisplayIcon = "$exe,0"; InstallLocation = $dest; UninstallString = $uninst; QuietUninstallString = "$uninst /quiet" }
     foreach ($k in $vals.Keys) { Set-ItemProperty $key -Name $k -Value $vals[$k] }
     Set-ItemProperty $key -Name EstimatedSize -Value $size -Type DWord
@@ -332,7 +341,7 @@ $ui.BtnInstall.Add_Click({
   $ui.Progress.Visibility = 'Visible'
   $sync.Busy = $true
   $script:ps = [powershell]::Create()
-  [void]$script:ps.AddScript($worker).AddArgument($sync).AddArgument($here).AddArgument($dest).AddArgument([bool]$ui.Desktop.IsChecked).AddArgument($Version)
+  [void]$script:ps.AddScript($worker).AddArgument($sync).AddArgument($here).AddArgument($dest).AddArgument([bool]$ui.Desktop.IsChecked).AddArgument($Version).AddArgument($AppName)
   $script:handle = $script:ps.BeginInvoke()
   $timer.Start()
 })
@@ -362,7 +371,7 @@ $timer.Add_Tick({
     $ui.DoneButtons.Visibility = 'Visible'
     $ui.DoneBadge.Visibility = 'Visible'
     $ui.Heading.Text = 'You are all set'
-    $ui.Sub.Text = "AutoKeys is installed. Your AutoKeys start with Windows and keep working in the background."
+    $ui.Sub.Text = "$AppName is installed. Your AutoKeys start with Windows and keep working in the background."
   }
 })
 

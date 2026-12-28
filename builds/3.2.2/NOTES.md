@@ -1,0 +1,1 @@
+AutoKeys 3.2.2: the software is now called Pixenor AutoKeys.
