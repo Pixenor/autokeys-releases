@@ -2,5 +2,5 @@
   "version": "3.3.0",
   "notes": "AutoKeys 3.3: use the Windows sign-in screen from the phone app. Turn on \"Use the Windows sign-in screen from the phone\" in Settings > Connect > Phone (Windows asks for administrator permission once). Then a locked PC shows its sign-in screen on the phone instead of going black, and you can type your password and answer admin prompts from the phone.",
   "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v3.3.0/Pixenor-Automate-Setup-v3.3.0.zip",
-  "size": 148599531
+  "size": 148599580
 }
