@@ -1,0 +1,1 @@
+AutoKeys 3.2.1: always in its light colours, with white icons in the blue bar on the left.
