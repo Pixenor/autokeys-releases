@@ -1,0 +1,1 @@
+Pixenor AutoKeys 3.2.3: no more orange line around the keys on the home page.
