@@ -26,6 +26,7 @@ app.whenReady().then(async () => {
     return st({ action: 'click', el: btn, risk: 'send' });
   };
   const code = await agent.run(electron, { id: 'e', step: 0 }, { data: { entries: [{ id: 'e', title: 'Test', steps: [{ kind: 'ai', goal: 'g', sends: true }] }] }, listApps: async () => [], appName: 'A', call });
+  console.log(seen[seen.length - 1].things.slice(0, 1500));
   const h = jobs.history(app)[0];
   console.log(JSON.stringify(h)); console.log(fs.readFileSync(path.join(app.getPath('userData'), 'agent-log.txt'), 'utf8'));
   ok(code === 0 && h.result.includes(TEXT), 'opened the page, typed the exact Bangla text, pressed Send');

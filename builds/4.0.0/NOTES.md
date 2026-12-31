@@ -1,0 +1,1 @@
+Pixenor AutoKeys 4.0.0: tell the Assistant any job for your PC, in Bangla or English, by typing, by voice or in live mode. It can do it now or at a set time, and asks before it sends a message in your name.
