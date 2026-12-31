@@ -1,6 +1,6 @@
 {
-  "version": "4.1.0",
-  "notes": "Pixenor AutoKeys 4.1.0: unlock your PC from the phone app when it is locked, and wake it from sleep through another of your PCs in the same network. Both are off until you turn them on in Settings > Connect > Phone.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v4.1.0/Pixenor-Automate-Setup-v4.1.0.zip",
-  "size": 147577534
+  "version": "4.2.0",
+  "notes": "Pixenor AutoKeys 4.2.0: chat with the Assistant right on the Home page. Write what you want and it makes the AutoKey or schedules it there. \"Do it manually\" opens the editor.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v4.2.0/Pixenor-Automate-Setup-v4.2.0.zip",
+  "size": 147578399
 }
