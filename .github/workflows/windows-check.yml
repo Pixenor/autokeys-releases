@@ -1,0 +1,50 @@
+# Tries the newest build's engine script and AI job runner on a real Windows desktop. Publishes nothing.
+name: Windows check
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['builds/**', 'test/windows/**', '.github/workflows/windows-check.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: test
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Unpack the newest build
+        shell: pwsh
+        run: |
+          $v = (Get-Content latest.json -Raw | ConvertFrom-Json).version
+          git sparse-checkout add "builds/$v"
+          $z = "$env:RUNNER_TEMP\ak.zip"
+          cmd /c "copy /b `"builds\$v\setup\AutoKeys.zip.*`" `"$z`" >nul"
+          Expand-Archive $z "$env:RUNNER_TEMP\ak"
+          $asar = Get-ChildItem "$env:RUNNER_TEMP\ak" -Recurse -Filter app.asar | Select-Object -First 1
+          cd test\windows
+          npm init -y | Out-Null
+          npm i --no-audit --no-fund electron@45 @electron/asar | Out-Null
+          npx asar extract $asar.FullName app
+          $eng = Get-ChildItem "$env:RUNNER_TEMP\ak" -Recurse -Filter *Engine*.exe | Select-Object -First 1
+          "ENGINE=$($eng.FullName)" >> $env:GITHUB_ENV
+      - name: Engine scripts
+        shell: pwsh
+        working-directory: test/windows
+        run: node engine.js
+      - name: AI job on a real desktop
+        shell: pwsh
+        working-directory: test/windows
+        run: |
+          # No welcome page in front of the test page.
+          New-Item HKLM:\SOFTWARE\Policies\Microsoft\Edge -Force | New-ItemProperty -Name HideFirstRunExperience -Value 1 -PropertyType DWord -Force | Out-Null
+          npx electron job.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: check
+          path: test/windows/out
