@@ -1,0 +1,39 @@
+name: Icon test (temporary)
+on:
+  push:
+    branches: [claude/project-thread-qtv73t]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: builds/3.2.4
+      - shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+          New-Item -ItemType Directory out | Out-Null
+          function Shot($n) { $b=[Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; $g=[Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$PWD\out\$n.png") }
+          $s=(Resolve-Path 'builds/3.2.4/setup/installer.ps1').Path
+          $p=Start-Process powershell -ArgumentList '-NoProfile','-STA','-ExecutionPolicy','Bypass','-File',"`"$s`"" -PassThru
+          $root=[Windows.Automation.AutomationElement]::RootElement
+          function Btn($name) { for($t=0;$t -lt 180;$t++){ $c=New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::NameProperty),$name
+            $w=$root.FindFirst('Children',(New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ProcessIdProperty),$p.Id))
+            if($w){ $e=$w.FindFirst('Descendants',$c); if($e -and -not $e.Current.IsOffscreen){ return $e } }; Start-Sleep 1 }; throw "no button $name" }
+          $b=Btn 'Install'; Start-Sleep 1; Shot '1-setup'
+          $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          $b=Btn 'Open Pixenor AutoKeys'; Shot '2-done'
+          $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep 20; Shot '3-open'
+          $d="$env:LOCALAPPDATA\Programs\Pixenor AutoKeys"
+          foreach($f in "$d\Pixenor Automate.exe","$d\resources\ahk\Pixenor AutoKeys Engine.exe"){ [Drawing.Icon]::ExtractAssociatedIcon($f).ToBitmap().Save("$PWD\out\$([IO.Path]::GetFileNameWithoutExtension($f)).png") }
+          Get-Process 'Pixenor*' | Format-Table Name,MainWindowTitle
+          Get-ChildItem ([Environment]::GetFolderPath('Desktop')),([Environment]::GetFolderPath('Programs')) -Filter *.lnk | % FullName
+          foreach($l in Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Pixenor*.lnk'){ (New-Object -ComObject WScript.Shell).CreateShortcut($l.FullName).IconLocation }
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3; Shot '4-desktop'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: out, path: out }
