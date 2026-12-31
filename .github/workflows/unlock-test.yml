@@ -1,0 +1,35 @@
+# Tries the lock screen helper on a real Windows: installs it, locks the PC, unlocks it, removes it. Publishes nothing.
+name: Unlock test
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['builds/**', 'test/windows/unlock.js', '.github/workflows/unlock-test.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the newest build
+        shell: pwsh
+        run: |
+          $v = (Get-Content latest.json -Raw | ConvertFrom-Json).version
+          $z = "$env:RUNNER_TEMP\ak.zip"
+          cmd /c "copy /b `"builds\$v\setup\AutoKeys.zip.*`" `"$z`" >nul"
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($z)
+          $e = $zip.Entries | Where-Object { $_.FullName -match 'resources[\\/]app\.asar$' }
+          [IO.Compression.ZipFileExtensions]::ExtractToFile($e, "$env:RUNNER_TEMP\app.asar")
+          npx -y @electron/asar extract "$env:RUNNER_TEMP\app.asar" test/windows/app
+      - name: Install, lock, unlock, remove
+        shell: pwsh
+        run: |
+          # A throwaway password for this throwaway machine's own user
+          $pw = 'Aa1!' + [guid]::NewGuid().ToString('N').Substring(0,16)
+          Set-LocalUser -Name $env:USERNAME -Password (ConvertTo-SecureString $pw -AsPlainText -Force)
+          $env:TEST_PW = $pw
+          # Windows Server asks for Ctrl+Alt+Delete before the password box; home and office Windows does not
+          Set-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' DisableCAD 1 -Type DWord
+          node test/windows/unlock.js

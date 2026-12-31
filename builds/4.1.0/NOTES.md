@@ -1,0 +1,1 @@
+Pixenor AutoKeys 4.1.0: unlock your PC from the phone app when it is locked, and wake it from sleep through another of your PCs in the same network. Both are off until you turn them on in Settings > Connect > Phone.
