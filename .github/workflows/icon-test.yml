@@ -34,6 +34,4 @@ jobs:
           Get-ChildItem ([Environment]::GetFolderPath('Desktop')),([Environment]::GetFolderPath('Programs')) -Filter *.lnk | % FullName
           foreach($l in Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter 'Pixenor*.lnk'){ (New-Object -ComObject WScript.Shell).CreateShortcut($l.FullName).IconLocation }
           (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3; Shot '4-desktop'
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: out, path: out }
+          foreach($f in Get-ChildItem out -Filter *.png){ $i=[Drawing.Image]::FromFile($f.FullName); $m=New-Object IO.MemoryStream; $i.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg); $b=[Convert]::ToBase64String($m.ToArray()); for($k=0;$k -lt $b.Length;$k+=4000){ "IMG|$($f.BaseName)|" + $b.Substring($k,[Math]::Min(4000,$b.Length-$k)) } }
