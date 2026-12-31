@@ -10,7 +10,7 @@ const PROJECT_ID = 'pixenor-autokeys';
 const ADMIN_EMAIL = 'thepixenor@gmail.com';
 const DAILY_LIMIT = 80;
 const PROVIDERS = ['claude', 'gemini', 'openai', 'groq'];
-const DEFAULT_MODELS = { claude: 'claude-opus-5-5', gemini: 'gemini-flash-latest', openai: 'gpt-5-mini', groq: 'openai/gpt-oss-120b' };
+const DEFAULT_MODELS = { claude: 'claude-opus-5-5', gemini: 'gemini-3.5-flash-lite', openai: 'gpt-5-mini', groq: 'openai/gpt-oss-120b' };
 
 const str = { type: 'string' };
 const bool = { type: 'boolean' };
@@ -190,32 +190,41 @@ async function askClaude(key, model, system, messages) {
   return (j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join('');
 }
 
-// Google sometimes answers "model is experiencing high demand" (503) or 429. Try again once,
-// then fall back to the lighter model, so the user rarely sees an error.
+// Google often answers 429 (free quota used up) or 503 (high demand). Each model has its own free
+// quota, so go straight to the next one instead of waiting. The big Flash comes last: its free quota
+// is only about 20 answers a day, and it thinks longer.
+const GEMINI_BACKUPS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-flash-latest'];
+const GEMINI_WAIT = 20000;
+// Old defaults that were saved with the admin's settings; they now mean the fast default.
+const geminiModel = (m) => (!m || /^gemini-(1\.|2\.0|2\.5-flash$|flash-latest$)/.test(m) ? DEFAULT_MODELS.gemini : m);
 async function askGemini(key, model, system, messages) {
-  const tries = [model, model, ...['gemini-flash-lite-latest', 'gemini-flash-latest'].filter((m) => m !== model)];
   let last;
-  for (let i = 0; i < tries.length; i++) {
-    try { return await askGeminiOnce(key, tries[i], system, messages); } catch (err) {
+  for (const m of [model, ...GEMINI_BACKUPS.filter((x) => x !== model)]) {
+    try { return await askGeminiOnce(key, m, system, messages); } catch (err) {
       last = err;
-      const m = String(err.message || err);
-      if (m === 'badkey' || !(m === 'busy' || /high demand|overloaded|unavailable|HTTP 5\d\d|internal/i.test(m))) throw err;
-      if (i === 0) await new Promise((r) => setTimeout(r, 1200));
+      const e = String(err.message || err);
+      if (e === 'badkey' || !(e === 'busy' || /high demand|overloaded|unavailable|HTTP 5\d\d|internal/i.test(e))) throw err;
     }
   }
   throw last;
+}
+// Little thinking = fast answers. Flash-Lite takes "minimal"; the bigger 3.x Flash models take "low".
+function geminiThinking(model) {
+  if (/flash-lite/.test(model)) return /^gemini-2/.test(model) ? {} : { thinkingConfig: { thinkingLevel: 'minimal' } };
+  return /^gemini-(3|flash-latest)/.test(model) ? { thinkingConfig: { thinkingLevel: 'low' } } : {};
 }
 
 async function askGeminiOnce(key, model, system, messages) {
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
     method: 'POST',
+    signal: AbortSignal.timeout(GEMINI_WAIT),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: system }] },
       contents: messages.map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, temperature: 0.3 },
+      generationConfig: { responseMimeType: 'application/json', responseJsonSchema: SCHEMA, temperature: 0.3, ...geminiThinking(model) },
     }),
-  });
+  }).catch((err) => { throw new Error(err.name === 'TimeoutError' ? 'busy' : String(err.message || err)); });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(r.status === 403 || /API_KEY_INVALID|api key not valid/i.test(JSON.stringify(j)) ? 'badkey' : r.status === 429 || r.status === 503 ? 'busy' : (j.error && j.error.message) || 'HTTP ' + r.status);
   const c = j.candidates && j.candidates[0];
@@ -263,14 +272,15 @@ function aiView(ai) {
   const keys = ai.keys || {};
   return {
     provider: ai.provider || 'claude',
-    models: { ...DEFAULT_MODELS, ...(ai.models || {}) },
+    models: { ...DEFAULT_MODELS, ...(ai.models || {}), gemini: geminiModel((ai.models || {}).gemini) },
     hints: Object.fromEntries(PROVIDERS.map((p) => [p, keys[p] ? '••••' + String(keys[p]).slice(-4) : ''])),
     defaults: DEFAULT_MODELS,
   };
 }
 
 async function assistant(req, env, user) {
-  if (!(await isStaff(user)) && !(await isPremium(user))) return json({ ok: false, error: 'notpremium' }, 402);
+  const [staff, premium] = await Promise.all([isStaff(user), isPremium(user)]);
+  if (!staff && !premium) return json({ ok: false, error: 'notpremium' }, 402);
   if (!(await takeQuota(env, user.uid))) return json({ ok: false, error: 'limit' }, 429);
   const body = await req.json().catch(() => ({}));
   const messages = cleanHistory(body.history);
@@ -285,8 +295,7 @@ async function assistant(req, env, user) {
   let last = '';
   for (const provider of order) {
     let model = (ai.models || {})[provider] || DEFAULT_MODELS[provider];
-    // Google retired gemini-2.5-flash for new keys; move old saved settings to the current alias.
-    if (provider === 'gemini' && /^gemini-(1\.|2\.0|2\.5-flash$)/.test(model)) model = DEFAULT_MODELS.gemini;
+    if (provider === 'gemini') model = geminiModel(model);
     try {
       const text = await ASK[provider](keys[provider], model, system, messages);
       const data = JSON.parse(text);
