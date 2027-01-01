@@ -1,0 +1,1 @@
+Pixenor AutoKeys 4.4.0: connect your team with Pixenor Office. Its people, products, prices and pictures come in by themselves and change only in Office, and each person sees the prices that the office lets them see. Ask the Assistant for a catalogue and it opens in the browser and downloads.

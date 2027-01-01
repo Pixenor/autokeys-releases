@@ -1,6 +1,6 @@
 {
-  "version": "4.3.0",
-  "notes": "Pixenor AutoKeys 4.3.0: one voice button in the Assistant. Tap it and talk: the PC does it now, or schedules it when you name a time. It still asks before it sends a message in your name.",
-  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v4.3.0/Pixenor-Automate-Setup-v4.3.0.zip",
-  "size": 147578256
+  "version": "4.4.0",
+  "notes": "Pixenor AutoKeys 4.4.0: connect your team with Pixenor Office. Its people, products, prices and pictures come in by themselves and change only in Office, and each person sees the prices that the office lets them see. Ask the Assistant for a catalogue and it opens in the browser and downloads.",
+  "url": "https://github.com/Pixenor/autokeys-releases/releases/download/v4.4.0/Pixenor-Automate-Setup-v4.4.0.zip",
+  "size": 147585060
 }
